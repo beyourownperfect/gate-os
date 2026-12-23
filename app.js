@@ -4,7 +4,7 @@
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today = () => new Date().toISOString().slice(0,10);
   const fmt = value => value ? new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : 'Not yet';
-  const labels = {dashboard:'Dashboard',questions:'PYQ Library',subjects:'Subjects & Topics',concepts:'Concepts & Notes',revision:'Revision',settings:'Settings'};
+  const labels = {dashboard:'Home',questions:'Questions',subjects:'Syllabus',concepts:'Notes',revision:'Revise',settings:'Settings'};
   const state = {subjects:[],topics:[],concepts:[],questions:[],attempts:[],notes:[],assets:[],events:[],settings:[]};
   let view = 'dashboard';
   const toast = message => { const el=$('#toast'); el.textContent=message; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2200); };

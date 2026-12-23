@@ -6,7 +6,7 @@ Dashboard answers “what next?”; PYQ Library supports quick question capture 
 
 ## Visual system
 
-Warm paper background, deep ink text, vivid indigo and coral accents, rounded cards, compact labels, and high-contrast actions. Use system fonts to preserve offline operation. Layout adapts to narrow phones with a collapsible navigation rail and stacked panels.
+Phase 1 adopts a calm engineer's notebook: pale green paper with a dotted grid, ink outlines, yellow active navigation/highlights, teal utility accents, vermilion reserved for alerts, sketch-like uneven corners, and a restrained offset shadow on primary actions. Shared `.box`, `.btn`, `.note`, `.highlight`, and `.progress` classes define reusable primitives. Desktop uses a left rail; phones use bottom tabs. Current navigation labels map Home, Questions, Syllabus, Notes, and Revise to the existing working views; Mock test and Mistakes remain out of navigation until implemented. Use local/system font fallbacks only: no requested bundled Bricolage Grotesque, Figtree, or Kalam files are present yet, and remote fonts are prohibited by the local-first architecture.
 
 ## Interaction and accessibility
 
