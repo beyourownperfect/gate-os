@@ -1,6 +1,6 @@
 # GATE OS — Project Guide and Product Recommendations
 
-Purpose: give a future coding agent a reliable, code-grounded description of the working product, its reasons, its limits, and a low-risk way to make study more effective. Read this with `AGENTS.md`, `docs/SESSION_HANDOFF.md`, `docs/PRODUCT_REQUIREMENTS.md`, and `docs/DATA_MODEL.md` before making changes.
+Purpose: give a future coding agent a reliable, code-grounded description of the working product, its reasons, its limits, and a low-risk way to make study more effective. Read this with `AGENTS.md`, `docs/PRODUCT_REQUIREMENTS.md`, and `docs/DATA_MODEL.md` before making changes.
 
 ## Product in one paragraph
 
@@ -142,3 +142,4 @@ Do not build mock tests, analytics dashboards, audio, OCR, or cloud sync before 
 - Spacing meta-analysis: [Cepeda et al., Distributed practice in verbal recall tasks](https://pubmed.ncbi.nlm.nih.gov/16719566/).
 - Browser persistence and eviction: [MDN Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria).
 - IndexedDB data model and transactions: [MDN IndexedDB basic terminology](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Basic_Terminology).
+

@@ -10,3 +10,4 @@
 - Rechecked the live Chrome PYQ modal and fixed hidden form groups being exposed by CSS display rules.
 - Phase 1 redesign: added notebook tokens, dot-grid paper, hand-drawn outlines, reusable box/button/note/highlight/progress styles, and desktop/mobile navigation labels/layout. No screen or study-logic redesign is included in this phase.
 - Added an agent-ready project guide describing implemented study workflows, implementation boundaries, known gaps, and a prioritized study-first improvement path.
+- Added an official GATE 2027 CS syllabus transcription sourced from IIT Madras, and consolidated overlapping project handoff documentation into the project guide.

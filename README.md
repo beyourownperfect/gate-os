@@ -24,7 +24,7 @@ On localhost/HTTPS, use the browser's Install option. The app shell is cached fo
 
 ## Documentation
 
-- [Requirements](docs/PRODUCT_REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Project guide and recommendations](docs/PROJECT_GUIDE_AND_RECOMMENDATIONS.md) · [Session handoff](docs/SESSION_HANDOFF.md)
+- [Requirements](docs/PRODUCT_REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Project guide and recommendations](docs/PROJECT_GUIDE.md) · [Official GATE CSE 2027 syllabus](docs/GATE_CSE_2027_SYLLABUS.md)
 - [UX](docs/UX_DESIGN.md) · [Visual notes workflow](docs/VISUAL_NOTES_WORKFLOW.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 - [Roadmap](docs/ROADMAP.md) · [AI roadmap](docs/AI_ROADMAP.md) · [Testing](docs/TESTING.md)
 - [Security and data](docs/SECURITY_AND_DATA.md) · [Decisions](docs/DECISIONS.md) · [Changelog](docs/CHANGELOG.md) · [Known issues](docs/KNOWN_ISSUES.md)
