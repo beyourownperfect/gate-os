@@ -1244,6 +1244,16 @@ export default function App() {
             if (!note) return Promise.resolve();
             return handleRecordNoteOutcome(note, outcome, retention, sessionId, seconds);
           }}
+          onUpdateNoteQuestions={async (noteId, recallQuestions) => {
+            const note = data.notes.find((n) => n.id === noteId);
+            if (!note) return;
+            await putRecord('notes', {
+              ...note,
+              recallQuestions: recallQuestions.length ? recallQuestions : undefined,
+            });
+            await refresh();
+            showToast('Traversal questions updated');
+          }}
           onExit={() => {
             setActiveSession(null);
             void refresh();

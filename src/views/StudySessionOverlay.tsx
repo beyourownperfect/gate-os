@@ -7,6 +7,7 @@ import type {
   NoteRetention,
   NoteRevisionOutcome,
   QueueItem,
+  RecallQuestion,
 } from '../types/models';
 import { MISTAKE_CAUSES } from '../types/models';
 import { shortSubjectName } from '../domain/subjects';
@@ -61,6 +62,7 @@ interface StudySessionOverlayProps {
     retention?: NoteRetention;
     seconds: number;
   }) => Promise<void>;
+  onUpdateNoteQuestions: (noteId: string, recallQuestions: RecallQuestion[]) => Promise<void>;
   onExit: () => void;
 }
 
@@ -72,6 +74,7 @@ export function StudySessionOverlay({
   onUpdateMistakeAfterMiss,
   onRecordCardReview,
   onRecordNoteRevision,
+  onUpdateNoteQuestions,
   onExit,
 }: StudySessionOverlayProps) {
   const [index, setIndex] = useState(0);
@@ -98,6 +101,12 @@ export function StudySessionOverlay({
   const [traversalIndex, setTraversalIndex] = useState(0);
   const [traversalHintOpen, setTraversalHintOpen] = useState(false);
   const [traversalComplete, setTraversalComplete] = useState(false);
+  const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
+  const [editPrompt, setEditPrompt] = useState('');
+  const [editHint, setEditHint] = useState('');
+  const [addingNode, setAddingNode] = useState(false);
+  const [newNodePrompt, setNewNodePrompt] = useState('');
+  const [newNodeHint, setNewNodeHint] = useState('');
 
   // Summary state
   const [itemsDone, setItemsDone] = useState(0);
@@ -119,6 +128,10 @@ export function StudySessionOverlay({
     setTraversalIndex(0);
     setTraversalHintOpen(false);
     setTraversalComplete(false);
+    setEditingNodeId(null);
+    setAddingNode(false);
+    setNewNodePrompt('');
+    setNewNodeHint('');
     itemStartedAt.current = Date.now();
   };
 
@@ -244,8 +257,99 @@ export function StudySessionOverlay({
     const href = safeUrl(note.url);
     const stats = getNoteRevisionStats(note.id, data.noteRevisions);
     const traversalNodes = note.recallQuestions ?? [];
+    const safeTraversalIdx = traversalNodes.length
+      ? Math.min(traversalIndex, traversalNodes.length - 1)
+      : 0;
     const needsTraversal = traversalNodes.length > 0 && !traversalComplete;
-    const currentNode = traversalNodes[traversalIndex];
+    const currentNode = traversalNodes[safeTraversalIdx];
+
+    const handleAddNode = async () => {
+      const prompt = newNodePrompt.trim();
+      if (!prompt) return;
+      const next: RecallQuestion[] = [
+        ...traversalNodes,
+        { id: crypto.randomUUID(), prompt, hint: newNodeHint.trim() || undefined },
+      ];
+      await onUpdateNoteQuestions(note.id, next);
+      setNewNodePrompt('');
+      setNewNodeHint('');
+      setAddingNode(false);
+    };
+
+    const handleSaveEditNode = async () => {
+      if (!editingNodeId) return;
+      const prompt = editPrompt.trim();
+      if (!prompt) return;
+      const next = traversalNodes.map((n) =>
+        n.id === editingNodeId
+          ? { ...n, prompt, hint: editHint.trim() || undefined }
+          : n,
+      );
+      await onUpdateNoteQuestions(note.id, next);
+      setEditingNodeId(null);
+    };
+
+    const handleDeleteNode = async (id: string) => {
+      const next = traversalNodes.filter((n) => n.id !== id);
+      await onUpdateNoteQuestions(note.id, next);
+      setEditingNodeId(null);
+      setTraversalHintOpen(false);
+      if (next.length === 0) {
+        setTraversalIndex(0);
+        setTraversalComplete(true);
+      } else if (safeTraversalIdx >= next.length) {
+        setTraversalIndex(next.length - 1);
+      }
+    };
+
+    const addNodeEditor = addingNode ? (
+      <div className="traversal-row" style={{ flexWrap: 'wrap' }}>
+        <input
+          className="field"
+          style={{ flex: 2, minWidth: 160, minHeight: 36, padding: '4px 8px' }}
+          placeholder="New traversal question"
+          aria-label="New traversal question"
+          value={newNodePrompt}
+          onChange={(e) => setNewNodePrompt(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void handleAddNode();
+            }
+          }}
+        />
+        <input
+          className="field"
+          style={{ flex: 1, minWidth: 120, minHeight: 36, padding: '4px 8px' }}
+          placeholder="Hint (opt)"
+          aria-label="New traversal hint"
+          value={newNodeHint}
+          onChange={(e) => setNewNodeHint(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void handleAddNode();
+            }
+          }}
+        />
+        <Button size="small" variant="primary" onClick={() => void handleAddNode()}>
+          Save
+        </Button>
+        <Button size="small" onClick={() => setAddingNode(false)}>
+          Cancel
+        </Button>
+      </div>
+    ) : (
+      <div>
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => setAddingNode(true)}
+        >
+          + Add traversal question
+        </button>
+      </div>
+    );
 
     const finishNote = async (outcome: NoteRevisionOutcome, retention?: NoteRetention) => {
       await onRecordNoteRevision({
@@ -300,50 +404,102 @@ export function StudySessionOverlay({
 
           {needsTraversal && currentNode ? (
             <div className="traversal-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span className="helper" style={{ color: 'var(--teal)', fontWeight: 700 }}>
-                  Traversal node {traversalIndex + 1} / {traversalNodes.length}
+                  Traversal node {safeTraversalIdx + 1} / {traversalNodes.length}
                 </span>
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => setTraversalComplete(true)}
-                >
-                  Skip to note
-                </button>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      setEditingNodeId(currentNode.id);
+                      setEditPrompt(currentNode.prompt);
+                      setEditHint(currentNode.hint ?? '');
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="text-link"
+                    style={{ color: 'var(--vermilion)' }}
+                    onClick={() => void handleDeleteNode(currentNode.id)}
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => setTraversalComplete(true)}
+                  >
+                    Skip to note
+                  </button>
+                </div>
               </div>
               <div className="progress">
                 <div
                   className="progress-fill"
                   style={{
-                    width: `${Math.round(((traversalIndex + 1) / traversalNodes.length) * 100)}%`,
+                    width: `${Math.round(((safeTraversalIdx + 1) / traversalNodes.length) * 100)}%`,
                   }}
                 />
               </div>
-              <p className="traversal-prompt">{currentNode.prompt}</p>
-              {currentNode.hint && (
-                <div>
-                  {!traversalHintOpen ? (
-                    <button
-                      type="button"
-                      className="text-link"
-                      onClick={() => setTraversalHintOpen(true)}
-                    >
-                      Show hint
-                    </button>
-                  ) : (
-                    <p className="helper" style={{ color: 'var(--ink)' }}>
-                      Hint: {currentNode.hint}
-                    </p>
-                  )}
+
+              {editingNodeId === currentNode.id ? (
+                <div style={{ display: 'grid', gap: 8 }}>
+                  <input
+                    className="field"
+                    aria-label="Edit traversal question"
+                    value={editPrompt}
+                    onChange={(e) => setEditPrompt(e.target.value)}
+                  />
+                  <input
+                    className="field"
+                    placeholder="Hint (optional)"
+                    aria-label="Edit traversal hint"
+                    value={editHint}
+                    onChange={(e) => setEditHint(e.target.value)}
+                  />
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <Button size="small" variant="primary" onClick={() => void handleSaveEditNode()}>
+                      Save
+                    </Button>
+                    <Button size="small" onClick={() => setEditingNodeId(null)}>
+                      Cancel
+                    </Button>
+                  </div>
                 </div>
+              ) : (
+                <>
+                  <p className="traversal-prompt">{currentNode.prompt}</p>
+                  {currentNode.hint && (
+                    <div>
+                      {!traversalHintOpen ? (
+                        <button
+                          type="button"
+                          className="text-link"
+                          onClick={() => setTraversalHintOpen(true)}
+                        >
+                          Show hint
+                        </button>
+                      ) : (
+                        <p className="helper" style={{ color: 'var(--ink)' }}>
+                          Hint: {currentNode.hint}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
+
               <div className="session-actions">
                 <Button
                   size="small"
-                  disabled={traversalIndex === 0}
+                  disabled={safeTraversalIdx === 0}
                   onClick={() => {
                     setTraversalHintOpen(false);
+                    setEditingNodeId(null);
                     setTraversalIndex((prev) => Math.max(0, prev - 1));
                   }}
                 >
@@ -354,16 +510,19 @@ export function StudySessionOverlay({
                   size="small"
                   onClick={() => {
                     setTraversalHintOpen(false);
-                    if (traversalIndex + 1 >= traversalNodes.length) {
+                    setEditingNodeId(null);
+                    if (safeTraversalIdx + 1 >= traversalNodes.length) {
                       setTraversalComplete(true);
                     } else {
                       setTraversalIndex((prev) => prev + 1);
                     }
                   }}
                 >
-                  {traversalIndex + 1 >= traversalNodes.length ? 'Finish traversal →' : 'Next node →'}
+                  {safeTraversalIdx + 1 >= traversalNodes.length ? 'Finish traversal →' : 'Next node →'}
                 </Button>
               </div>
+
+              {addNodeEditor}
             </div>
           ) : (
             <>
@@ -396,6 +555,8 @@ export function StudySessionOverlay({
               <p className="helper">
                 {stats.completeCount} complete · {stats.incompleteCount} incomplete
               </p>
+
+              {addNodeEditor}
 
               {href && (
                 <div>
