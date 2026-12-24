@@ -55,6 +55,11 @@ import {
   QuestionFormDialog,
   type QuestionSavePayload,
 } from './components/QuestionFormDialog';
+import {
+  QuickCaptureBar,
+  type QuickNotePayload,
+  type QuickQuestionPayload,
+} from './components/QuickCaptureBar';
 import { TodayView, type QueueFilter } from './views/TodayView';
 import { TopicsView } from './views/TopicsView';
 import { TopicDetailView } from './views/TopicDetailView';
@@ -133,6 +138,10 @@ export default function App() {
     id: string;
     queue: QueueItem[];
   } | null>(null);
+
+  // Global Quick Capture paste queue
+  const [pastedQuickFiles, setPastedQuickFiles] = useState<File[]>([]);
+  const clearPastedQuickFiles = useCallback(() => setPastedQuickFiles([]), []);
 
   const showToast = useCallback(
     (message: string, opts?: { actionLabel?: string; onAction?: () => void; duration?: number }) => {
@@ -886,6 +895,117 @@ export default function App() {
     }
   };
 
+  // Global Ctrl+V capture: active only when no dialog, session, or text input is focused.
+  useEffect(() => {
+    const anyDialogOpen = topicDialog.open || noteDialog.open || questionDialog.open || Boolean(activeSession);
+    if (anyDialogOpen) return;
+
+    const handleGlobalPaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const files: File[] = [];
+      for (const item of Array.from(items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            files.push(
+              new File([blob], `quick-${Date.now()}-${files.length + 1}.png`, {
+                type: blob.type || 'image/png',
+              }),
+            );
+          }
+        }
+      }
+      if (files.length > 0) {
+        event.preventDefault();
+        setPastedQuickFiles(files);
+      }
+    };
+
+    window.addEventListener('paste', handleGlobalPaste);
+    return () => window.removeEventListener('paste', handleGlobalPaste);
+  }, [topicDialog.open, noteDialog.open, questionDialog.open, activeSession]);
+
+  const handleQuickSaveQuestion = async (payload: QuickQuestionPayload) => {
+    const saved = await addRecord('questions', {
+      subjectId: payload.subjectId,
+      topicId: payload.topicId,
+      type: payload.type,
+      correctAnswer: payload.correctAnswer || undefined,
+      answerUrl: payload.answerUrl || undefined,
+      stage: 0,
+      nextReviewAt: null,
+      lastAttemptAt: null,
+      revisitCount: 0,
+    });
+    if (payload.files.length > 0) {
+      await saveQuestionScreenshots(saved.id, payload.files);
+    }
+    await updateSettings({
+      lastSubjectId: payload.subjectId,
+      lastTopicId: payload.topicId ?? '',
+      lastType: payload.type,
+    });
+    await refresh();
+    showToast('Question saved', {
+      actionLabel: 'Add details',
+      onAction: () => {
+        setQuestionDialog({ open: true, question: saved });
+      },
+    });
+  };
+
+  const handleQuickSaveNote = async (payload: QuickNotePayload) => {
+    let topicId = payload.topicId;
+    let topicName = payload.title;
+    if (topicId) {
+      topicName = data.topics.find((t) => t.id === topicId)?.name || payload.title;
+    } else {
+      const createdTopic = await addRecord('topics', {
+        subjectId: payload.subjectId,
+        name: payload.title,
+        order: data.topics.length,
+      });
+      topicId = createdTopic.id;
+      topicName = createdTopic.name;
+    }
+
+    let concept = data.concepts.find((c) => c.topicId === topicId);
+    if (!concept) {
+      concept = await addRecord('concepts', {
+        name: topicName,
+        subjectId: payload.subjectId,
+        topicId,
+      });
+    }
+    const savedNote = await addRecord('notes', {
+      conceptId: concept.id,
+      topicId,
+      title: payload.title,
+      url: payload.url || undefined,
+      keyTrap: payload.keyTrap || undefined,
+      sourceTool: payload.url ? 'Google Sites' : 'Saved note',
+    });
+    await updateSettings({ lastSubjectId: payload.subjectId, lastTopicId: topicId });
+    await refresh();
+    showToast('Concept note saved', {
+      actionLabel: 'Revise now',
+      onAction: () => {
+        setActiveSession({
+          id: createId(),
+          queue: [{ kind: 'note', id: savedNote.id, noteId: savedNote.id, estimate: 5 }],
+        });
+      },
+    });
+  };
+
   const openAddQuestion = (opts?: { defaultSubjectId?: string; defaultTopicId?: string | null }) => {
     const settings = getMainSettings();
     setQuestionDialog({
@@ -1029,6 +1149,18 @@ export default function App() {
           storageError={storageError}
           onDismissError={() => setStorageError(null)}
         >
+          {view !== 'settings' && (
+            <QuickCaptureBar
+              subjects={data.subjects}
+              topics={data.topics}
+              defaultSubjectId={getMainSettings().lastSubjectId || data.subjects[0]?.id || ''}
+              defaultType={getMainSettings().lastType || 'MCQ'}
+              pastedFiles={pastedQuickFiles}
+              onClearPastedFiles={clearPastedQuickFiles}
+              onSaveQuestion={handleQuickSaveQuestion}
+              onSaveNote={handleQuickSaveNote}
+            />
+          )}
           {mainContent}
         </Layout>
       )}

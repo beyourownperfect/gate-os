@@ -804,6 +804,41 @@
   }
 }
 
+/* Quick Capture inline bar */
+.quick-capture-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border: 1.5px dashed rgba(29, 31, 59, 0.45);
+  border-radius: var(--radius-box);
+  background: rgba(255, 255, 255, 0.72);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.quick-capture-open {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.quick-capture-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quick-capture-body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
 /* Note trap / skeleton box */
 .cue-box {
   background: var(--yellow-soft);
