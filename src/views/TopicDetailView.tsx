@@ -27,6 +27,7 @@ interface TopicDetailViewProps {
   onDeleteTopic: (topic: Topic) => void;
   onAddNote: (topic: Topic) => void;
   onEditNote: (note: Note) => void;
+  onReviseNote: (note: Note) => void;
   onDeleteNote: (note: Note) => void;
   onRecordNoteOutcome: (
     note: Note,
@@ -56,6 +57,7 @@ export function TopicDetailView({
   onDeleteTopic,
   onAddNote,
   onEditNote,
+  onReviseNote,
   onDeleteNote,
   onRecordNoteOutcome,
   onDeleteNoteRevision,
@@ -134,6 +136,9 @@ export function TopicDetailView({
                     )}
                     <span className="helper">
                       {stats.completeCount} complete · {stats.incompleteCount} incomplete
+                      {note.recallQuestions?.length
+                        ? ` · ${note.recallQuestions.length} traversal question${note.recallQuestions.length === 1 ? '' : 's'}`
+                        : ''}
                       {stats.nextDueAt ? ` · next ${formatShortDate(stats.nextDueAt)}` : ''}
                     </span>
                     {stats.history.length > 0 && (
@@ -162,6 +167,9 @@ export function TopicDetailView({
                   </div>
 
                   <div className="list-row-actions">
+                    <Button size="small" variant="primary" onClick={() => onReviseNote(note)}>
+                      Revise
+                    </Button>
                     {href && (
                       <button
                         type="button"

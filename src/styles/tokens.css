@@ -1,9 +1,12 @@
 :root {
+  color-scheme: light;
   /* Approved calm, hand-drawn study notebook palette */
   --ink: #1D1F3B;
   --ink-soft: #51566B;
   --paper: #F6F8F4;
   --white: #FFFFFF;
+  --topbar-bg: rgba(246, 248, 244, 0.96);
+  --dot-color: rgba(11, 111, 100, 0.16);
   --yellow: #FFC31F;
   --yellow-soft: #FFF6D7;
   --vermilion: #C7361E;
@@ -11,7 +14,15 @@
   --teal: #0B6F64;
   --teal-soft: #E3F2ED;
   --blue-soft: #DBEAFE;
+  --blue-ink: #1E3A8A;
   --gray-soft: #E8E9E7;
+  --amber-ink: #6B4C00;
+  --surface-muted: rgba(255, 255, 255, 0.72);
+  --border-subtle: rgba(29, 31, 59, 0.25);
+  --border-dash: rgba(29, 31, 59, 0.45);
+  --btn-primary-ink: #1D1F3B;
+  --toast-bg: #1D1F3B;
+  --toast-ink: #FFFFFF;
 
   /* Borders & sketch radii */
   --radius-box: 255px 14px 225px 14px / 14px 225px 14px 255px;
@@ -32,4 +43,31 @@
   --bottom-nav-h: 64px;
   --topbar-h: 56px;
   --touch-min: 44px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #EDEBE3;
+  --ink-soft: #A7ACC4;
+  --paper: #141726;
+  --white: #1D2136;
+  --topbar-bg: rgba(20, 23, 38, 0.96);
+  --dot-color: rgba(63, 193, 174, 0.14);
+  --yellow: #FFC31F;
+  --yellow-soft: #352D18;
+  --vermilion: #F2725C;
+  --vermilion-soft: #381F20;
+  --teal: #49C7B5;
+  --teal-soft: #163034;
+  --blue-soft: #1B2942;
+  --blue-ink: #93C5FD;
+  --gray-soft: #262B42;
+  --amber-ink: #FCD34D;
+  --surface-muted: rgba(29, 33, 54, 0.78);
+  --border-subtle: rgba(237, 235, 227, 0.22);
+  --border-dash: rgba(237, 235, 227, 0.35);
+  --btn-primary-ink: #141726;
+  --toast-bg: #EDEBE3;
+  --toast-ink: #141726;
+  --shadow-primary: 3px 3px 0 #0B0D17;
 }

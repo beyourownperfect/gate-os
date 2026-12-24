@@ -81,6 +81,18 @@ export async function loadSampleStudyData(): Promise<void> {
     url: 'https://sites.google.com/view/gate-os-sample-cache',
     keyTrap: 'Tag bits increase when associativity increases (fewer sets → fewer index bits).',
     recallSkeleton: '• Address = Tag | Index | Block Offset\n• Index bits = log2(num sets)\n• Total tag array = num blocks × (tag + valid + dirty)',
+    recallQuestions: [
+      {
+        id: 'rq-cache-1',
+        prompt: 'What happens to index bits and tag bits if cache associativity doubles?',
+        hint: 'Number of sets halves, block offset stays constant.',
+      },
+      {
+        id: 'rq-cache-2',
+        prompt: 'Which bits are included in each tag-array entry alongside the tag itself?',
+        hint: 'Think validity and write-back state.',
+      },
+    ],
     sourceTool: 'Google Sites',
   });
   await addRecord('noteRevisions', {
@@ -106,6 +118,18 @@ export async function loadSampleStudyData(): Promise<void> {
     url: 'https://sites.google.com/view/gate-os-sample-paging',
     keyTrap: 'Check whether TLB hit time is added on a miss or overlaps with memory access.',
     recallSkeleton: '• EMAT = h(t + m) + (1-h)(t + (k+1)m)\n• Page table entry count = VAS / page size',
+    recallQuestions: [
+      {
+        id: 'rq-paging-1',
+        prompt: 'Why do we use multi-level page tables even though they add extra memory lookups?',
+        hint: 'Think about keeping the page table contiguous in memory for sparse address spaces.',
+      },
+      {
+        id: 'rq-paging-2',
+        prompt: 'Write the EMAT formula for a k-level page table with TLB hit ratio h.',
+        hint: 'Miss path pays TLB + k page-table reads + actual data read.',
+      },
+    ],
     sourceTool: 'Google Sites',
   });
   await addRecord('noteRevisions', {

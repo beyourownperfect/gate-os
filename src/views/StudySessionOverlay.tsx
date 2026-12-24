@@ -95,6 +95,9 @@ export function StudySessionOverlay({
   // Note revision state
   const [noteOpened, setNoteOpened] = useState(false);
   const [skeletonRevealed, setSkeletonRevealed] = useState(false);
+  const [traversalIndex, setTraversalIndex] = useState(0);
+  const [traversalHintOpen, setTraversalHintOpen] = useState(false);
+  const [traversalComplete, setTraversalComplete] = useState(false);
 
   // Summary state
   const [itemsDone, setItemsDone] = useState(0);
@@ -113,6 +116,9 @@ export function StudySessionOverlay({
     setCardRevealed(false);
     setNoteOpened(false);
     setSkeletonRevealed(false);
+    setTraversalIndex(0);
+    setTraversalHintOpen(false);
+    setTraversalComplete(false);
     itemStartedAt.current = Date.now();
   };
 
@@ -237,6 +243,9 @@ export function StudySessionOverlay({
     const subject = topic ? data.subjects.find((s) => s.id === topic.subjectId) : undefined;
     const href = safeUrl(note.url);
     const stats = getNoteRevisionStats(note.id, data.noteRevisions);
+    const traversalNodes = note.recallQuestions ?? [];
+    const needsTraversal = traversalNodes.length > 0 && !traversalComplete;
+    const currentNode = traversalNodes[traversalIndex];
 
     const finishNote = async (outcome: NoteRevisionOutcome, retention?: NoteRetention) => {
       await onRecordNoteRevision({
@@ -289,64 +298,135 @@ export function StudySessionOverlay({
 
           <h2>{note.title}</h2>
 
-          <div className="cue-box">
-            <b style={{ fontSize: '0.88rem' }}>Retrieve first (before opening the note)</b>
-            <span className="helper" style={{ color: 'var(--ink)' }}>
-              {note.keyTrap
-                ? `Key contrast / trap: ${note.keyTrap}`
-                : 'Picture the main idea, how it connects to neighboring topics, and one GATE trap.'}
-            </span>
-            {note.recallSkeleton && (
-              <div>
-                {!skeletonRevealed ? (
-                  <button
-                    type="button"
-                    className="text-link"
-                    onClick={() => setSkeletonRevealed(true)}
-                  >
-                    Reveal offline skeleton
-                  </button>
-                ) : (
-                  <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap', fontSize: '0.88rem' }}>
-                    {note.recallSkeleton}
-                  </p>
+          {needsTraversal && currentNode ? (
+            <div className="traversal-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span className="helper" style={{ color: 'var(--teal)', fontWeight: 700 }}>
+                  Traversal node {traversalIndex + 1} / {traversalNodes.length}
+                </span>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => setTraversalComplete(true)}
+                >
+                  Skip to note
+                </button>
+              </div>
+              <div className="progress">
+                <div
+                  className="progress-fill"
+                  style={{
+                    width: `${Math.round(((traversalIndex + 1) / traversalNodes.length) * 100)}%`,
+                  }}
+                />
+              </div>
+              <p className="traversal-prompt">{currentNode.prompt}</p>
+              {currentNode.hint && (
+                <div>
+                  {!traversalHintOpen ? (
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => setTraversalHintOpen(true)}
+                    >
+                      Show hint
+                    </button>
+                  ) : (
+                    <p className="helper" style={{ color: 'var(--ink)' }}>
+                      Hint: {currentNode.hint}
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="session-actions">
+                <Button
+                  size="small"
+                  disabled={traversalIndex === 0}
+                  onClick={() => {
+                    setTraversalHintOpen(false);
+                    setTraversalIndex((prev) => Math.max(0, prev - 1));
+                  }}
+                >
+                  ← Prev node
+                </Button>
+                <Button
+                  variant="primary"
+                  size="small"
+                  onClick={() => {
+                    setTraversalHintOpen(false);
+                    if (traversalIndex + 1 >= traversalNodes.length) {
+                      setTraversalComplete(true);
+                    } else {
+                      setTraversalIndex((prev) => prev + 1);
+                    }
+                  }}
+                >
+                  {traversalIndex + 1 >= traversalNodes.length ? 'Finish traversal →' : 'Next node →'}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="cue-box">
+                <b style={{ fontSize: '0.88rem' }}>Retrieve first (before opening the note)</b>
+                <span className="helper" style={{ color: 'var(--ink)' }}>
+                  {note.keyTrap
+                    ? `Key contrast / trap: ${note.keyTrap}`
+                    : 'Picture the main idea, how it connects to neighboring topics, and one GATE trap.'}
+                </span>
+                {note.recallSkeleton && (
+                  <div>
+                    {!skeletonRevealed ? (
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={() => setSkeletonRevealed(true)}
+                      >
+                        Reveal offline skeleton
+                      </button>
+                    ) : (
+                      <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap', fontSize: '0.88rem' }}>
+                        {note.recallSkeleton}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
 
-          <p className="helper">
-            {stats.completeCount} complete · {stats.incompleteCount} incomplete
-          </p>
+              <p className="helper">
+                {stats.completeCount} complete · {stats.incompleteCount} incomplete
+              </p>
 
-          {href && (
-            <div>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setNoteOpened(true);
-                  openNoteSideWindow(href);
-                }}
-              >
-                Open Google Sites side-by-side ↗
-              </Button>
-            </div>
+              {href && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setNoteOpened(true);
+                      openNoteSideWindow(href);
+                    }}
+                  >
+                    Open Google Sites side-by-side ↗
+                  </Button>
+                </div>
+              )}
+
+              <p className="helper">
+                {noteOpened || !href
+                  ? 'Could you explain this concept clearly to someone else?'
+                  : 'Opening the note never marks it complete.'}
+              </p>
+
+              <div className="note-revision-actions">
+                <Button onClick={() => void finishNote('incomplete')}>Left incomplete</Button>
+                <Button onClick={() => void finishNote('complete', 'fuzzy')}>Fuzzy (1d)</Button>
+                <Button onClick={() => void finishNote('complete', 'partial')}>Partial (3d)</Button>
+                <Button variant="primary" onClick={() => void finishNote('complete', 'teach')}>
+                  Can teach it
+                </Button>
+              </div>
+            </>
           )}
-
-          <p className="helper">
-            {noteOpened || !href
-              ? 'Could you explain this concept clearly to someone else?'
-              : 'Opening the note never marks it complete.'}
-          </p>
-
-          <div className="note-revision-actions">
-            <Button onClick={() => void finishNote('incomplete')}>Left incomplete</Button>
-            <Button onClick={() => void finishNote('complete', 'fuzzy')}>Fuzzy (1d)</Button>
-            <Button onClick={() => void finishNote('complete', 'partial')}>Partial (3d)</Button>
-            <Button variant="primary" onClick={() => void finishNote('complete', 'teach')}>
-              Can teach it
-            </Button>
-          </div>
 
           <div className="session-actions">
             <Button size="small" onClick={advance}>

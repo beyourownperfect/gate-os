@@ -12,7 +12,7 @@ body {
   max-width: 100%;
   overflow-x: clip;
   background-color: var(--paper);
-  background-image: radial-gradient(rgba(11, 111, 100, 0.16) 0.8px, transparent 0.8px);
+  background-image: radial-gradient(var(--dot-color) 0.8px, transparent 0.8px);
   background-size: 18px 18px;
   color: var(--ink);
   font-family: var(--font-body);
@@ -125,11 +125,13 @@ a {
 
 .btn-primary {
   background: var(--yellow);
+  color: var(--btn-primary-ink);
   box-shadow: var(--shadow-primary);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: #ffd14d;
+  color: var(--btn-primary-ink);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -148,7 +150,8 @@ a {
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #ffe0d6;
+  background: var(--vermilion-soft);
+  filter: brightness(0.95);
 }
 
 .btn-small {
@@ -231,7 +234,7 @@ a {
   width: 100%;
   min-height: 42px;
   padding: 8px 11px;
-  border: 1.5px solid rgba(29, 31, 59, 0.55);
+  border: 1.5px solid var(--border-dash);
   border-radius: var(--radius-input);
   background: var(--white);
   color: var(--ink);
@@ -293,12 +296,12 @@ a {
 
 .status-badge.studied {
   background: var(--yellow-soft);
-  color: #6b4c00;
+  color: var(--amber-ink);
 }
 
 .status-badge.practised {
   background: var(--blue-soft);
-  color: #1e3a8a;
+  color: var(--blue-ink);
 }
 
 .status-badge.retained {
@@ -343,11 +346,11 @@ a {
 .empty-state {
   text-align: center;
   padding: 28px 16px;
-  border: 1.5px dashed rgba(29, 31, 59, 0.35);
+  border: 1.5px dashed var(--border-dash);
   border-radius: var(--radius-box);
   color: var(--ink-soft);
   font-size: 0.92rem;
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--surface-muted);
 }
 
 .toast {
@@ -355,14 +358,14 @@ a {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--ink);
-  color: var(--white);
+  background: var(--toast-bg);
+  color: var(--toast-ink);
   padding: 10px 16px;
   border-radius: var(--radius-btn);
   font-size: 0.88rem;
   font-weight: 600;
   z-index: 120;
-  box-shadow: 0 6px 20px rgba(29, 31, 59, 0.25);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   max-width: calc(100vw - 24px);
   text-align: center;
 }

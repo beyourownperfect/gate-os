@@ -12,7 +12,7 @@
   z-index: 25;
   min-height: 60px;
   padding: 8px 24px 0;
-  background: rgba(246, 248, 244, 0.96);
+  background: var(--topbar-bg);
   border-bottom: var(--border-ink);
   display: flex;
   align-items: flex-end;
@@ -41,7 +41,7 @@
   border: var(--border-ink);
   border-radius: var(--radius-btn);
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--btn-primary-ink);
   font-size: 1rem;
   font-weight: 800;
   flex-shrink: 0;
@@ -500,7 +500,7 @@
   inset: 0;
   z-index: 90;
   background-color: var(--paper);
-  background-image: radial-gradient(rgba(11, 111, 100, 0.16) 0.8px, transparent 0.8px);
+  background-image: radial-gradient(var(--dot-color) 0.8px, transparent 0.8px);
   background-size: 18px 18px;
   overflow-y: auto;
   padding: clamp(12px, 3vw, 28px);
@@ -648,8 +648,8 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1.5px solid rgba(29, 31, 59, 0.25);
+  background: var(--surface-muted);
+  border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-box);
   font-size: 0.84rem;
 }
@@ -812,11 +812,49 @@
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 14px;
-  border: 1.5px dashed rgba(29, 31, 59, 0.45);
+  border: 1.5px dashed var(--border-dash);
   border-radius: var(--radius-box);
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--surface-muted);
   min-width: 0;
   max-width: 100%;
+}
+
+/* Traversal question editor & runner */
+.traversal-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.traversal-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.traversal-row-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.traversal-card {
+  background: var(--paper);
+  border: var(--border-ink);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.traversal-prompt {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin: 0;
 }
 
 .quick-capture-open {

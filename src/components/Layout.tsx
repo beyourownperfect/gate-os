@@ -4,6 +4,8 @@ import type { NavView } from '../types/models';
 interface LayoutProps {
   activeView: NavView;
   pageLabel: string;
+  isDark: boolean;
+  onToggleTheme: () => void;
   onNavigate: (view: NavView) => void;
   onAddQuestion: () => void;
   storageError: string | null;
@@ -21,6 +23,8 @@ const NAV_ITEMS: Array<{ view: Exclude<NavView, 'settings'>; label: string; icon
 export function Layout({
   activeView,
   pageLabel,
+  isDark,
+  onToggleTheme,
   onNavigate,
   onAddQuestion,
   storageError,
@@ -68,6 +72,15 @@ export function Layout({
             onClick={onAddQuestion}
           >
             + Add
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Light mode' : 'Dark mode'}
+            onClick={onToggleTheme}
+          >
+            {isDark ? '☀' : '☾'}
           </button>
           <button
             type="button"

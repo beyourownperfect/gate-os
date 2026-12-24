@@ -69,6 +69,12 @@ export interface Attempt extends BaseRecord {
   mistakeCategory?: MistakeCause | string | null;
 }
 
+export interface RecallQuestion {
+  id: string;
+  prompt: string;
+  hint?: string;
+}
+
 export interface Note extends BaseRecord {
   conceptId: string;
   topicId?: string | null;
@@ -76,6 +82,7 @@ export interface Note extends BaseRecord {
   url?: string;
   keyTrap?: string;
   recallSkeleton?: string;
+  recallQuestions?: RecallQuestion[];
   sourceTool?: string;
   description?: string;
 }
@@ -137,10 +144,13 @@ export interface Mistake extends BaseRecord {
   cardId?: string;
 }
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 export interface Settings extends BaseRecord {
   id: 'main';
   examDate: string;
   sessionMinutes: 15 | 25 | 50;
+  theme?: ThemeMode;
   lastSubjectId?: string;
   lastTopicId?: string;
   lastType?: QuestionType;

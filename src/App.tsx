@@ -13,7 +13,9 @@ import type {
   Question,
   QueueItem,
   RecallCard,
+  RecallQuestion,
   Settings,
+  ThemeMode,
   Topic,
 } from './types/models';
 import { DEFAULT_EXAM_DATE } from './types/models';
@@ -222,6 +224,25 @@ export default function App() {
     [getMainSettings, refresh],
   );
 
+  // Sync light/dark theme attribute with settings & OS preference.
+  const themePref: ThemeMode = getMainSettings().theme || 'system';
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const isDark = themePref === 'dark' || (themePref === 'system' && systemDark);
+  useEffect(() => {
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  }, [isDark]);
+
   const handleNavigate = (nextView: NavView) => {
     setView(nextView);
     setActiveTopicId(null);
@@ -270,6 +291,7 @@ export default function App() {
     url: string;
     keyTrap: string;
     recallSkeleton: string;
+    recallQuestions: RecallQuestion[];
   }) => {
     if (values.id) {
       const existing = data.notes.find((n) => n.id === values.id);
@@ -280,6 +302,7 @@ export default function App() {
           url: values.url || undefined,
           keyTrap: values.keyTrap || undefined,
           recallSkeleton: values.recallSkeleton || undefined,
+          recallQuestions: values.recallQuestions.length ? values.recallQuestions : undefined,
         });
         showToast('Note updated');
       }
@@ -300,6 +323,7 @@ export default function App() {
         url: values.url || undefined,
         keyTrap: values.keyTrap || undefined,
         recallSkeleton: values.recallSkeleton || undefined,
+        recallQuestions: values.recallQuestions.length ? values.recallQuestions : undefined,
         sourceTool: values.url ? 'Google Sites' : 'Saved note',
       });
       showToast('Note added');
@@ -1059,6 +1083,12 @@ export default function App() {
         onDeleteTopic={(topic) => void handleDeleteTopic(topic)}
         onAddNote={(topic) => setNoteDialog({ open: true, topic, note: null })}
         onEditNote={(note) => setNoteDialog({ open: true, note })}
+        onReviseNote={(note) =>
+          setActiveSession({
+            id: createId(),
+            queue: [{ kind: 'note', id: note.id, noteId: note.id, estimate: 5 }],
+          })
+        }
         onDeleteNote={(note) => void handleDeleteNote(note)}
         onRecordNoteOutcome={(note, outcome, retention) =>
           void handleRecordNoteOutcome(note, outcome, retention)
@@ -1130,6 +1160,7 @@ export default function App() {
       <SettingsView
         data={data}
         onUpdateExamDate={(examDate) => updateSettings({ examDate })}
+        onUpdateTheme={(theme) => updateSettings({ theme })}
         onExportBackup={handleExportBackup}
         onRestoreBackup={handleRestoreBackup}
         onLoadSampleData={handleLoadSampleData}
@@ -1144,6 +1175,8 @@ export default function App() {
         <Layout
           activeView={view}
           pageLabel={PAGE_LABELS[view]}
+          isDark={isDark}
+          onToggleTheme={() => void updateSettings({ theme: isDark ? 'light' : 'dark' })}
           onNavigate={handleNavigate}
           onAddQuestion={() => openAddQuestion()}
           storageError={storageError}

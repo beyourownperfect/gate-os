@@ -1,12 +1,14 @@
 import React, { useRef, useState } from 'react';
-import type { AppData } from '../types/models';
+import type { AppData, ThemeMode } from '../types/models';
 import { DEFAULT_EXAM_DATE } from '../types/models';
 import { formatShortDate } from '../domain/study';
 import { Button } from '../components/ui/Button';
+import { Chip } from '../components/ui/Chip';
 
 interface SettingsViewProps {
   data: AppData;
   onUpdateExamDate: (examDate: string) => Promise<void>;
+  onUpdateTheme: (theme: ThemeMode) => Promise<void>;
   onExportBackup: () => Promise<void>;
   onRestoreBackup: (file: File) => Promise<void>;
   onLoadSampleData: () => Promise<void>;
@@ -16,12 +18,14 @@ interface SettingsViewProps {
 export function SettingsView({
   data,
   onUpdateExamDate,
+  onUpdateTheme,
   onExportBackup,
   onRestoreBackup,
   onLoadSampleData,
   onClearAllStudyData,
 }: SettingsViewProps) {
   const settings = data.settings.find((s) => s.id === 'main');
+  const currentTheme: ThemeMode = settings?.theme || 'system';
   const [examDate, setExamDate] = useState(settings?.examDate || DEFAULT_EXAM_DATE);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -45,6 +49,22 @@ export function SettingsView({
       </div>
 
       <div className="settings-grid">
+        <section className="panel">
+          <h2>Appearance</h2>
+          <p className="helper">Choose light paper, dark notebook, or follow your device setting.</p>
+          <div className="chip-row" role="group" aria-label="Theme mode">
+            {(['system', 'light', 'dark'] as ThemeMode[]).map((mode) => (
+              <Chip
+                key={mode}
+                selected={currentTheme === mode}
+                onClick={() => void onUpdateTheme(mode)}
+              >
+                {mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}
+              </Chip>
+            ))}
+          </div>
+        </section>
+
         <section className="panel">
           <h2>GATE exam date</h2>
           <div className="form-group">
