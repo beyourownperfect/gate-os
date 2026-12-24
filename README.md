@@ -4,7 +4,7 @@ GATE OS is a local-first study workspace for GATE CSE. The first release focuses
 
 ## Current version
 
-MVP foundation in progress. See [implementation plan](docs/IMPLEMENTATION_PLAN.md) for implemented workflows and limitations.
+Local-first study app with the Phase 1 daily session and question capture workflows. See the [project guide](docs/PROJECT_GUIDE.md) for implemented workflows and limitations.
 
 ## Stack
 

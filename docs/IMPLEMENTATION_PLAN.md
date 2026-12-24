@@ -21,3 +21,15 @@ Run targeted manual checks for CRUD, filters, attempts, scheduling, associations
 ## Next milestone
 
 Use the app for several study sessions over a few days. Capture actual friction and missing needs before expanding features. Then run a focused end-to-end question → attempt → due revision → concept → visual note/link → export/restore check and review with the user.
+
+## Phase 2 — calm daily workflow
+
+- [x] Replaced the main navigation and home screen with a short daily session and four round indicators.
+- [x] Added topic tiles, question chip filters, screenshot-first capture and full topic views.
+- [x] Kept existing IndexedDB records and made Edit preserve question identity and screenshots while changing chips.
+- [ ] Phase 3 review: verify 320px layout in a desktop browser; refine any remaining session and note edge cases.
+
+
+- [x] Removed duplicate question screenshot paste listener so each clipboard image is attached once in Add/Edit question.
+
+- [x] Added confirmed question deletion with transactional cleanup of dependent screenshots and study records.
