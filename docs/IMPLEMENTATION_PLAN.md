@@ -1,35 +1,24 @@
 # Implementation plan
 
-## Phase 0 — repository inspection
+## Baseline
 
-Complete: repository contained only Git metadata; clean branch `master`, no existing source, dependencies, or user changes. Node/npm and Python are available.
+Started from clean Git commit `d6b59a8` (**Checkpoint Vanilla JS study system for handoff**). Work performed on branch **`refactor/react-ts`** so `master` remains untouched as the reference checkpoint.
 
-## Phase 1 — documentation and architecture
+## React + TypeScript refactor phases
 
-Complete: source-of-truth docs established; chose a dependency-free static app with IndexedDB and browser service worker.
+- [x] Phase 1 — Inspect repo, docs, and source files; create `refactor/react-ts` branch.
+- [x] Phase 2 — Set up Vite + React 19 + TypeScript + Vitest shell, notebook tokens, dot-grid paper, and responsive sidebar/bottom navigation (Topics first on launch; navigation hidden in sessions).
+- [x] Phase 3 — Implement IndexedDB repository (`gate-os-react-db`), transactional question/topic deletes, and validated JSON backup/restore (version 2, compatible with version 1) with attachment data URLs.
+- [x] Phase 4 — Implement Topics, topic detail view, concept notes with safe Google Sites links, edit/delete, and distinct `noteRevisions` outcome history (`Left incomplete` / `Complete revision done`).
+- [x] Phase 5 — Implement screenshot-first Questions CRUD with single paste listener, drag-drop, individual screenshot removal, remembered subject/topic/type, `Save and add another`, `Ctrl+Enter`, `Escape`, and thumbnail listing.
+- [x] Phase 6 — Implement Today queue (including due concept notes), 15/25/50-minute duration choice, 4 completion dots, fullscreen study session (MCQ/MSQ/NAT + self-marking, 1/3/7/21/45 schedule, one-tap mistake cause, optional *"Next time I will…"* recall card, real 5-minute break timer), and grouped Mistakes retry view.
+- [x] Phase 7 — Add focused unit and IndexedDB integration tests (Vitest + `fake-indexeddb`) and update authoritative docs.
+- [x] Live browser E2E verification pass (desktop + 320px viewport, topic autofocus/CRUD, note create/edit + safe new-tab link attributes, question CRUD, Today session + wrong answer + one-tap mistake cause, concept-note revision incomplete/complete counts & history, Mistakes grouping, and refresh persistence).
+- [ ] Remaining manual checks: clipboard screenshot paste event and file download/upload backup round-trip in a desktop browser.
 
-## Phase 2 — MVP
+## Verification notes
 
-- [x] App shell, responsive design system, local persistence, editable taxonomy, PYQ CRUD/search/filter, attempt history, concept links, visual note packages, prompt, archive backup/restore.
-- [x] Deterministic interval scheduling, manual due date, and revision queue.
-- [ ] Full end-to-end, mobile, offline, and backup/restore checks remain. Chrome on the user machine now loads the app; the Add a PYQ modal was checked there after a refresh.
-
-## Phase 3 — stabilise
-
-Run targeted manual checks for CRUD, filters, attempts, scheduling, associations, attachments/viewers, archive round trip, keyboard/responsive behavior, and offline shell. Fix failures and update known issues.
-
-## Next milestone
-
-Use the app for several study sessions over a few days. Capture actual friction and missing needs before expanding features. Then run a focused end-to-end question → attempt → due revision → concept → visual note/link → export/restore check and review with the user.
-
-## Phase 2 — calm daily workflow
-
-- [x] Replaced the main navigation and home screen with a short daily session and four round indicators.
-- [x] Added topic tiles, question chip filters, screenshot-first capture and full topic views.
-- [x] Kept existing IndexedDB records and made Edit preserve question identity and screenshots while changing chips.
-- [ ] Phase 3 review: verify 320px layout in a desktop browser; refine any remaining session and note edge cases.
-
-
-- [x] Removed duplicate question screenshot paste listener so each clipboard image is attached once in Add/Edit question.
-
-- [x] Added confirmed question deletion with transactional cleanup of dependent screenshots and study records.
+- Automated: `tsc --noEmit`, `vite build`, and `vitest run` (20 tests including concurrent `openDatabase()` StrictMode seeding safety).
+- Live browser E2E at `http://127.0.0.1:5173/` caught and led to fixes for:
+  1. Duplicate seeded subject chips under React 19 `StrictMode` (fixed via singleton `openPromise` + single `readwrite` transaction with deterministic default IDs in `src/data/db.ts`).
+  2. Today waiting summary omitting unattempted new questions (fixed in `src/views/TodayView.tsx`).

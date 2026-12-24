@@ -1,17 +1,48 @@
 # Architecture
 
-## Current implementation
+## Current implementation (React + TypeScript)
 
-Single-page static app. `index.html` hosts navigation and modal roots; `app.js` renders views and handles interactions; `db.js` provides the IndexedDB repository and archive functions; `styles.css` defines responsive visual system. `sw.js` caches the local app shell.
+GATE OS v2 is a local-first React 19 + TypeScript + Vite web app with zero backend, account, cloud, AI, or remote font dependencies.
+
+```
+src/
+  main.tsx                    # App bootstrap and CSS imports
+  App.tsx                     # Root state, IndexedDB hydration, dialog/session orchestration
+  types/models.ts             # Shared TypeScript domain interfaces & constants
+  domain/
+    subjects.ts               # Default GATE CSE subjects and short chip labels
+    study.ts                  # Pure deterministic rules (dates, answer matching, 1/3/7/21/45 schedule, topic status, note revision stats, queue builder, URL safety)
+  data/
+    db.ts                     # IndexedDB repository (gate-os-react-db), transactional deletes
+    backup.ts                 # Versioned JSON backup validation, export, restore (data URLs)
+  hooks/
+    useObjectUrl.ts           # Revocable object URL lifecycle for image Blobs
+  styles/
+    tokens.css                # Notebook palette, borders, radii, system fonts
+    base.css                  # Shared primitives (.box, .btn, .chip, .progress, reduced motion)
+    layout.css                # Sidebar / bottom nav, responsive down to 320px, fullscreen session
+  components/
+    ui/                       # Button, Chip, Dialog, Toast
+    Layout.tsx                # Navigation shell (Today, Topics, Questions, Mistakes, Add, Settings)
+    SubjectChipRow.tsx        # Horizontal scrollable row of short subject chips
+    TopicFormDialog.tsx       # Topic create/edit with autofocus & subject chips
+    NoteFormDialog.tsx        # Note create/edit with validated Google Sites URL
+    QuestionFormDialog.tsx    # Screenshot-first add/edit (single paste listener, drag-drop, thumbnails)
+  views/
+    TodayView.tsx
+    TopicsView.tsx
+    TopicDetailView.tsx
+    QuestionsView.tsx
+    QuestionDetailView.tsx
+    MistakesView.tsx
+    SettingsView.tsx
+    StudySessionOverlay.tsx
+```
 
 ## Data flow
 
-User action → app validation → repository operation → IndexedDB transaction → refreshed view. File assets are stored as Blob records separately from note metadata. Business scheduling uses local deterministic rules and does not call a service.
+User action → React view/dialog → pure domain validation/scheduling (`src/domain/study.ts`) → IndexedDB repository (`src/data/db.ts`) → state refresh. Screenshot files are stored as `Blob` records in the `assets` object store and displayed with revocable object URLs.
 
-## Offline and storage
+## Database isolation
 
-IndexedDB stores subjects, topics, concepts, questions, attempts, notes, assets, settings, and review events. Localhost/HTTPS enables service worker install. Browser storage can be cleared by the user or browser; exports are the recovery mechanism.
-
-## Future sync (planned only)
-
-Keep repository methods as the storage boundary. A future Supabase adapter can add PostgreSQL, auth, object storage, per-record updated/deleted timestamps, and an outbox. Sync should use stable IDs, idempotent operations, server revisions, retry with backoff, and explicit conflict review for concurrent edits. Never make sync a prerequisite for local CRUD.
+The React + TypeScript refactor uses `gate-os-react-db` (version 1) so the earlier Vanilla JS browser database (`gate-os-db` from commit `d6b59a8`) is never silently cleared or modified.

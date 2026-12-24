@@ -1,26 +1,29 @@
 # Data model
 
-All current entities use UUID `id`, `createdAt`, and `updatedAt` unless stated otherwise. Implemented fields may expand compatibly.
+All entities use UUID `id`, `createdAt`, and `updatedAt` ISO strings. The React + TypeScript app stores records in IndexedDB database **`gate-os-react-db` (v1)**.
 
-## Implemented
+## Object stores
 
-- Subject: `name`, `color`, `order`.
-- Topic: `subjectId`, `name`, `order`.
-- Concept: `subjectId`, `topicId`, optional `subtopic`, `name`, `description`, `understanding`, `personalNotes`, `lastReviewedAt`.
-- Question: `title`, `statement`, optional `answerUrl`, `subjectId`, `topicId`, optional `conceptIds[]`, `year`, `number`, `type` (MCQ/MSQ/NAT), `difficulty`, `options[]`, `correctAnswer`, `explanation`, `source`, `personalNotes`, `understanding`, `nextReviewAt`, `lastAttemptAt`, `revisitCount`. The answer URL is an optional HTTP(S) link opened externally.
-- Attempt: `questionId`, `answer`, `correct`, `confidence` (`Sure` / `Unsure` / `Guess`), `selfMarked`, `seconds`, `reasoning`, `mistakeCategory`, `createdAt`. Attempts remain append-only.
-- VisualNote: `conceptId`, `title`, `description`, `sourceTool`, `createdAt`, `updatedAt`.
-- Note: `conceptId`, `title`, optional `url`, `sourceTool`, `description`. Google Sites and other external references are stored as HTTP(S) URLs; the app does not embed or fetch the page.
-- Asset: optional `noteId` or `questionId`, plus `name`, `mimeType`, `size`, and `blob`. Indexed by note and question ID; screenshot bytes remain unchanged and are included in backups.
-- Review event: question `questionId` or card `cardId`, `completedAt`, `correct`, optional `confidence`, `seconds`, and `scheduledFor`.
-- Settings: exam date (default `2027-02-06`), legacy interval configuration and prompt text, theme, sound preference.
-- Recall card: `front`, `back`, optional `topicId`, optional `questionId` and `mistakeId`, `stage` (0–3), `dueAt`, optional `lastReviewedAt`.
-- Mistake: `questionId`, `category`, `nextTime`, `missedAt`, `dueAt`, `correctRetryDays[]`, optional `clearedAt`, `sureWrong`, optional `cardId`.
+- **`subjects`**: `name`, `color`, `order`. Seeded with the default GATE CSE subject list on first launch.
+- **`topics`**: `subjectId`, `name`, `order`. Deleting a topic detaches linked questions, concepts, notes, note revisions, and recall cards (`topicId = null`) in one transaction.
+- **`concepts`**: `subjectId`, `topicId | null`, optional `subtopic`, `name`, `description`, `understanding`, `personalNotes`, `lastReviewedAt`.
+- **`questions`**: `subjectId`, `topicId | null`, `type` (`MCQ` | `MSQ` | `NAT`), optional `title`, `statement`, `year`, `number`, `difficulty`, `options[]`, `correctAnswer`, `explanation`, `answerUrl` (validated HTTP/HTTPS), `stage` (0–4), `nextReviewAt`, `lastAttemptAt`, `revisitCount`.
+- **`attempts`**: Append-only. `questionId`, `answer`, `correct`, `confidence` (`Guess` | `Shaky` | `Solid`), `selfMarked`, `seconds`, optional `reasoning`, `mistakeCategory`.
+- **`notes`**: `conceptId`, optional `topicId`, `title`, optional `url` (validated HTTP/HTTPS Google Sites link), optional `sourceTool`, `description`.
+- **`noteRevisions`**: Distinct from question `attempts`. `noteId`, `conceptId`, `topicId | null`, `outcome` (`incomplete` | `complete`), `reviewedAt`, optional `sessionId`.
+- **`assets`**: Optional `questionId` or `noteId`, `name`, `mimeType`, `size`, `blob` (`Blob`). Included as base64 data URLs in JSON backups.
+- **`events`**: `type` (`question` | `card` | `note`), optional `questionId`/`cardId`/`noteId`, `completedAt`, optional `correct`, `confidence`, `seconds`, `scheduledFor`, `sessionId`.
+- **`cards`**: Recall cards created only when the learner writes something in *“Next time I will…”*. `front`, `back`, `topicId | null`, optional `questionId`/`mistakeId`, `stage`, `dueAt`, optional `lastReviewedAt`.
+- **`mistakes`**: `questionId`, `category`, optional `nextTime`, `missedAt`, `dueAt`, `correctRetryDays[]`, `clearedAt | null`, optional `sureWrong`, `cardId`. Cleared after 2 correct retries on different days.
+- **`settings`**: Singleton `id: 'main'`, `examDate` (default `2027-02-06`), `sessionMinutes` (`15` | `25` | `50`, default `25`), optional `lastSubjectId`, `lastTopicId`, `lastType`.
 
-## Planned, not implemented
+## Question scheduling rule (deterministic)
 
-Topic recall rounds, automatic topic progress, mock tests and answers, sync outbox/conflict records, and richer review analytics. Question deletion is confirmed and transactionally removes its linked assets, attempts, review events, recall cards, and mistakes. Topic deletion detaches linked questions, concepts, and cards while preserving those records. Future schema should retain stable IDs and use foreign keys in app validation.
+- Wrong or `Guess` → **1 day** (`stage 0`)
+- `Shaky` → **3 days** (`stage 1`)
+- `Solid` → **7 days** (`stage 2`), then **21 days** (`stage 3`), then **45 days** (`stage 4`) for repeated Solid reviews.
+- Capped at `examDate - 1` (never before today).
 
-## Validation
+## Backups
 
-Require non-empty subject/topic/question title/statement and valid enum values. Optional year/number/solution/source remain optional. Imported JSON must be versioned and validated before replacing data.
+JSON format `gate-os-backup` (version 2; accepts version 1 imports compatibly). All sections and asset data URLs are validated before clearing or replacing local records.

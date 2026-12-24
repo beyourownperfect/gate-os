@@ -1,0 +1,823 @@
+import { useCallback, useEffect, useState } from 'react';
+import type {
+  AppData,
+  Confidence,
+  Mistake,
+  MistakeCause,
+  NavView,
+  Note,
+  NoteRevisionOutcome,
+  Question,
+  QueueItem,
+  Settings,
+  Topic,
+} from './types/models';
+import { DEFAULT_EXAM_DATE } from './types/models';
+import {
+  addDays,
+  buildQueue,
+  dueDate,
+  questionDisplayLabel,
+  shouldClearMistake,
+  todayKey,
+} from './domain/study';
+import {
+  addRecord,
+  createId,
+  deleteAssetsByIds,
+  deleteQuestionTransactional,
+  deleteRecord,
+  deleteTopicTransactional,
+  loadAllData,
+  nowIso,
+  openDatabase,
+  putRecord,
+  saveQuestionScreenshots,
+} from './data/db';
+import { exportBackup, restoreBackup } from './data/backup';
+import { Layout } from './components/Layout';
+import { Toast } from './components/ui/Toast';
+import { TopicFormDialog } from './components/TopicFormDialog';
+import { NoteFormDialog } from './components/NoteFormDialog';
+import {
+  QuestionFormDialog,
+  type QuestionSavePayload,
+} from './components/QuestionFormDialog';
+import { TodayView } from './views/TodayView';
+import { TopicsView } from './views/TopicsView';
+import { TopicDetailView } from './views/TopicDetailView';
+import { QuestionsView, type QuestionStatusFilter } from './views/QuestionsView';
+import { QuestionDetailView } from './views/QuestionDetailView';
+import { MistakesView } from './views/MistakesView';
+import { SettingsView } from './views/SettingsView';
+import { StudySessionOverlay } from './views/StudySessionOverlay';
+
+const EMPTY_DATA: AppData = {
+  subjects: [],
+  topics: [],
+  concepts: [],
+  questions: [],
+  attempts: [],
+  notes: [],
+  noteRevisions: [],
+  assets: [],
+  events: [],
+  settings: [],
+  cards: [],
+  mistakes: [],
+};
+
+const PAGE_LABELS: Record<NavView, string> = {
+  today: 'Today',
+  topics: 'Topics',
+  questions: 'Questions',
+  mistakes: 'Mistakes',
+  settings: 'Settings',
+};
+
+export default function App() {
+  const [data, setData] = useState<AppData>(EMPTY_DATA);
+  const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Topics is the first screen on launch.
+  const [view, setView] = useState<NavView>('topics');
+  const [activeTopicId, setActiveTopicId] = useState<string | null>(null);
+  const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
+
+  // Filters
+  const [topicSubjectFilter, setTopicSubjectFilter] = useState('');
+  const [topicSearch, setTopicSearch] = useState('');
+  const [questionSubjectFilter, setQuestionSubjectFilter] = useState('');
+  const [questionStatusFilter, setQuestionStatusFilter] = useState<QuestionStatusFilter>('All');
+  const [questionSearch, setQuestionSearch] = useState('');
+
+  // Dialogs
+  const [topicDialog, setTopicDialog] = useState<{ open: boolean; topic?: Topic | null }>({
+    open: false,
+  });
+  const [noteDialog, setNoteDialog] = useState<{
+    open: boolean;
+    topic?: Topic | null;
+    note?: Note | null;
+  }>({ open: false });
+  const [questionDialog, setQuestionDialog] = useState<{
+    open: boolean;
+    question?: Question | null;
+    defaultSubjectId?: string;
+    defaultTopicId?: string | null;
+  }>({ open: false });
+
+  // Active study session
+  const [activeSession, setActiveSession] = useState<{
+    id: string;
+    queue: QueueItem[];
+  } | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    window.setTimeout(() => {
+      setToast((current) => (current === message ? null : current));
+    }, 2400);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await loadAllData();
+      setData(next);
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not read local study database.');
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        await openDatabase();
+        const loaded = await loadAllData();
+        if (active) {
+          setData(loaded);
+          setReady(true);
+        }
+      } catch (err) {
+        if (active) {
+          setStorageError(
+            err instanceof Error ? err.message : 'Could not open IndexedDB in this browser.',
+          );
+          setReady(true);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const getMainSettings = useCallback((): Settings => {
+    return (
+      data.settings.find((s) => s.id === 'main') ?? {
+        id: 'main',
+        examDate: DEFAULT_EXAM_DATE,
+        sessionMinutes: 25,
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+      }
+    );
+  }, [data.settings]);
+
+  const updateSettings = useCallback(
+    async (patch: Partial<Settings>) => {
+      try {
+        const current = getMainSettings();
+        await putRecord('settings', { ...current, ...patch, id: 'main' });
+        await refresh();
+      } catch (err) {
+        setStorageError(err instanceof Error ? err.message : 'Could not save settings.');
+      }
+    },
+    [getMainSettings, refresh],
+  );
+
+  const handleNavigate = (nextView: NavView) => {
+    setView(nextView);
+    setActiveTopicId(null);
+    setActiveQuestionId(null);
+  };
+
+  // --- Topics CRUD ---
+  const handleSaveTopic = async (values: { id?: string; name: string; subjectId: string }) => {
+    if (values.id) {
+      const existing = data.topics.find((t) => t.id === values.id);
+      if (existing) {
+        await putRecord('topics', { ...existing, name: values.name, subjectId: values.subjectId });
+        showToast('Topic updated');
+      }
+    } else {
+      await addRecord('topics', {
+        name: values.name,
+        subjectId: values.subjectId,
+        order: data.topics.length,
+      });
+      showToast('Topic added');
+    }
+    await refresh();
+  };
+
+  const handleDeleteTopic = async (topic: Topic) => {
+    const qCount = data.questions.filter((q) => q.topicId === topic.id).length;
+    const ok = window.confirm(
+      `Delete “${topic.name}”? ${qCount} linked question(s) and their notes will be kept and detached from this topic.`,
+    );
+    if (!ok) return;
+    try {
+      await deleteTopicTransactional(topic.id);
+      if (activeTopicId === topic.id) setActiveTopicId(null);
+      await refresh();
+      showToast('Topic deleted');
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not delete topic.');
+    }
+  };
+
+  // --- Notes & Concept-note revision outcomes ---
+  const handleSaveNote = async (values: { id?: string; title: string; url: string }) => {
+    if (values.id) {
+      const existing = data.notes.find((n) => n.id === values.id);
+      if (existing) {
+        await putRecord('notes', {
+          ...existing,
+          title: values.title,
+          url: values.url || undefined,
+        });
+        showToast('Note updated');
+      }
+    } else if (noteDialog.topic) {
+      const topic = noteDialog.topic;
+      let concept = data.concepts.find((c) => c.topicId === topic.id);
+      if (!concept) {
+        concept = await addRecord('concepts', {
+          name: topic.name,
+          subjectId: topic.subjectId,
+          topicId: topic.id,
+        });
+      }
+      await addRecord('notes', {
+        conceptId: concept.id,
+        topicId: topic.id,
+        title: values.title,
+        url: values.url || undefined,
+        sourceTool: values.url ? 'Google Sites' : 'Saved note',
+      });
+      showToast('Note added');
+    }
+    await refresh();
+  };
+
+  const handleDeleteNote = async (note: Note) => {
+    if (!window.confirm(`Delete note “${note.title}”?`)) return;
+    try {
+      await deleteRecord('notes', note.id);
+      await refresh();
+      showToast('Note deleted');
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not delete note.');
+    }
+  };
+
+  const handleRecordNoteOutcome = async (
+    note: Note,
+    outcome: NoteRevisionOutcome,
+    sessionId?: string,
+    seconds = 0,
+  ) => {
+    const reviewedAt = nowIso();
+    await addRecord('noteRevisions', {
+      noteId: note.id,
+      conceptId: note.conceptId,
+      topicId: note.topicId ?? null,
+      outcome,
+      reviewedAt,
+      sessionId,
+    });
+    await addRecord('events', {
+      type: 'note',
+      noteId: note.id,
+      completedAt: reviewedAt,
+      correct: outcome === 'complete',
+      seconds,
+      sessionId,
+    });
+    await refresh();
+    showToast(outcome === 'complete' ? 'Revision marked complete' : 'Marked incomplete');
+  };
+
+  // --- Questions CRUD ---
+  const handleSaveQuestion = async (payload: QuestionSavePayload) => {
+    let savedQuestion: Question;
+    if (payload.id && payload.existing) {
+      savedQuestion = await putRecord('questions', {
+        ...payload.existing,
+        subjectId: payload.subjectId,
+        topicId: payload.topicId,
+        type: payload.type,
+        year: payload.year,
+        correctAnswer: payload.correctAnswer || undefined,
+        answerUrl: payload.answerUrl || undefined,
+      });
+    } else {
+      savedQuestion = await addRecord('questions', {
+        subjectId: payload.subjectId,
+        topicId: payload.topicId,
+        type: payload.type,
+        year: payload.year,
+        correctAnswer: payload.correctAnswer || undefined,
+        answerUrl: payload.answerUrl || undefined,
+        stage: 0,
+        nextReviewAt: null,
+        lastAttemptAt: null,
+        revisitCount: 0,
+      });
+    }
+
+    if (payload.removedAssetIds.length > 0) {
+      await deleteAssetsByIds(payload.removedAssetIds);
+    }
+    if (payload.newFiles.length > 0) {
+      await saveQuestionScreenshots(savedQuestion.id, payload.newFiles);
+    }
+
+    await updateSettings({
+      lastSubjectId: payload.subjectId,
+      lastTopicId: payload.topicId ?? '',
+      lastType: payload.type,
+    });
+    await refresh();
+    showToast(payload.id ? 'Question updated' : 'Question saved');
+  };
+
+  const handleDeleteQuestion = async (question: Question) => {
+    const imgCount = data.assets.filter((a) => a.questionId === question.id).length;
+    const attemptCount = data.attempts.filter((a) => a.questionId === question.id).length;
+    const ok = window.confirm(
+      `Permanently delete “${questionDisplayLabel(question)}” with ${imgCount} screenshot(s) and ${attemptCount} attempt(s)?`,
+    );
+    if (!ok) return;
+    try {
+      await deleteQuestionTransactional(question.id);
+      if (activeQuestionId === question.id) setActiveQuestionId(null);
+      if (questionDialog.open && questionDialog.question?.id === question.id) {
+        setQuestionDialog({ open: false });
+      }
+      await refresh();
+      showToast('Question deleted');
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not delete question.');
+    }
+  };
+
+  // --- Sessions ---
+  const startSession = (minutes: number) => {
+    const settings = getMainSettings();
+    const queue = buildQueue({
+      minutes,
+      questions: data.questions,
+      attempts: data.attempts,
+      cards: data.cards,
+      mistakes: data.mistakes,
+      notes: data.notes,
+      noteRevisions: data.noteRevisions,
+      events: data.events,
+      today: todayKey(),
+      examDate: settings.examDate,
+    });
+    if (queue.length === 0) {
+      showToast('Add a question or topic note first');
+      return;
+    }
+    setActiveSession({ id: createId(), queue });
+  };
+
+  const startTopicPractice = (topicId: string) => {
+    const topicQuestions = data.questions.filter((q) => q.topicId === topicId);
+    const topicNotes = data.notes.filter((n) => n.topicId === topicId);
+    const queue: QueueItem[] = [
+      ...topicQuestions.map((q) => ({
+        kind: 'question' as const,
+        id: q.id,
+        questionId: q.id,
+        estimate: 3,
+      })),
+      ...topicNotes.map((n) => ({
+        kind: 'note' as const,
+        id: n.id,
+        noteId: n.id,
+        estimate: 5,
+      })),
+    ];
+    if (queue.length === 0) {
+      showToast('Add a question or note to this topic first');
+      return;
+    }
+    setActiveSession({ id: createId(), queue });
+  };
+
+  const startSingleQuestion = (question: Question, mistake?: Mistake) => {
+    setActiveSession({
+      id: createId(),
+      queue: [
+        mistake
+          ? { kind: 'mistake', id: mistake.id, questionId: question.id, estimate: 3 }
+          : { kind: 'question', id: question.id, questionId: question.id, estimate: 3 },
+      ],
+    });
+  };
+
+  const handleRecordQuestionAttempt = async ({
+    sessionId,
+    questionId,
+    mistakeId,
+    answer,
+    correct,
+    selfMarked,
+    confidence,
+    seconds,
+    cause,
+  }: {
+    sessionId: string;
+    questionId: string;
+    mistakeId?: string;
+    answer: string | string[];
+    correct: boolean;
+    selfMarked: boolean;
+    confidence: Confidence;
+    seconds: number;
+    cause?: MistakeCause;
+  }) => {
+    const question = data.questions.find((q) => q.id === questionId);
+    if (!question) throw new Error('Question not found.');
+
+    const today = todayKey();
+    const settings = getMainSettings();
+    const schedule = dueDate(
+      question.stage,
+      correct ? 'correct' : 'wrong',
+      confidence,
+      today,
+      settings.examDate,
+    );
+    const timestamp = nowIso();
+
+    await addRecord('attempts', {
+      questionId,
+      answer,
+      correct,
+      confidence: correct ? confidence : 'Guess',
+      selfMarked,
+      seconds,
+      mistakeCategory: cause ?? null,
+    });
+
+    await putRecord('questions', {
+      ...question,
+      stage: schedule.stage,
+      lastAttemptAt: timestamp,
+      nextReviewAt: new Date(`${schedule.dueAt}T12:00:00`).toISOString(),
+      revisitCount: (question.revisitCount ?? 0) + 1,
+    });
+
+    await addRecord('events', {
+      type: 'question',
+      questionId,
+      completedAt: timestamp,
+      correct,
+      confidence: correct ? confidence : 'Guess',
+      seconds,
+      scheduledFor: schedule.dueAt,
+      sessionId,
+    });
+
+    let clearedMistake = false;
+    let outMistakeId = mistakeId;
+
+    if (!correct) {
+      const existing = data.mistakes.find((m) => m.questionId === questionId && !m.clearedAt);
+      const saved = await addRecord('mistakes', {
+        ...(existing ?? {}),
+        id: existing?.id,
+        questionId,
+        category: cause || existing?.category || 'Needs a cause',
+        missedAt: today,
+        dueAt: addDays(today, 1),
+        correctRetryDays: [],
+        clearedAt: null,
+        sureWrong: confidence === 'Solid',
+      });
+      outMistakeId = saved.id;
+    } else if (mistakeId) {
+      const existing = data.mistakes.find((m) => m.id === mistakeId && !m.clearedAt);
+      if (existing) {
+        const retryDays = [...new Set([...(existing.correctRetryDays ?? []), today])];
+        const clear = shouldClearMistake(retryDays);
+        await putRecord('mistakes', {
+          ...existing,
+          correctRetryDays: retryDays,
+          dueAt: addDays(today, 1),
+          clearedAt: clear ? timestamp : null,
+        });
+        clearedMistake = clear;
+      }
+    }
+
+    await refresh();
+    return {
+      clearedMistake,
+      mistakeId: outMistakeId,
+      topicId: question.topicId,
+      reason: schedule.reason,
+    };
+  };
+
+  const handleUpdateMistakeAfterMiss = async ({
+    questionId,
+    mistakeId,
+    cause,
+    nextTimeText,
+  }: {
+    questionId: string;
+    mistakeId?: string;
+    cause?: MistakeCause;
+    nextTimeText?: string;
+  }) => {
+    const question = data.questions.find((q) => q.id === questionId);
+    const mistake = mistakeId
+      ? data.mistakes.find((m) => m.id === mistakeId)
+      : data.mistakes.find((m) => m.questionId === questionId && !m.clearedAt);
+
+    if (mistake && (cause || nextTimeText)) {
+      await putRecord('mistakes', {
+        ...mistake,
+        category: cause || mistake.category,
+        nextTime: nextTimeText || mistake.nextTime,
+      });
+    }
+
+    // Create a recall card ONLY if the user wrote something in "Next time I will…"
+    if (nextTimeText && nextTimeText.trim()) {
+      await addRecord('cards', {
+        front: `Next time I will… ${nextTimeText.trim()}`,
+        back: question ? questionDisplayLabel(question) : 'Recall',
+        questionId,
+        topicId: question?.topicId ?? null,
+        mistakeId: mistake?.id,
+        stage: 0,
+        dueAt: addDays(todayKey(), 1),
+      });
+    }
+
+    await refresh();
+  };
+
+  const handleRecordCardReview = async ({
+    sessionId,
+    cardId,
+    score,
+    seconds,
+  }: {
+    sessionId: string;
+    cardId: string;
+    score: 'Again' | 'Hard' | 'Good';
+    seconds: number;
+  }) => {
+    const card = data.cards.find((c) => c.id === cardId);
+    if (!card) return;
+    const correct = score !== 'Again';
+    const confidence: Confidence = score === 'Good' ? 'Solid' : score === 'Hard' ? 'Shaky' : 'Guess';
+    const schedule = dueDate(
+      card.stage,
+      correct ? 'correct' : 'wrong',
+      confidence,
+      todayKey(),
+      getMainSettings().examDate,
+    );
+    const timestamp = nowIso();
+    await putRecord('cards', {
+      ...card,
+      stage: schedule.stage,
+      dueAt: schedule.dueAt,
+      lastReviewedAt: timestamp,
+    });
+    await addRecord('events', {
+      type: 'card',
+      cardId: card.id,
+      completedAt: timestamp,
+      correct,
+      confidence,
+      seconds,
+      scheduledFor: schedule.dueAt,
+      sessionId,
+    });
+    await refresh();
+  };
+
+  // --- Backup / Restore ---
+  const handleExportBackup = async () => {
+    try {
+      const payload = await exportBackup();
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `gate-os-backup-${todayKey()}.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await updateSettings({ lastBackupAt: nowIso() });
+      showToast('Backup exported');
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not export backup.');
+    }
+  };
+
+  const handleRestoreBackup = async (file: File) => {
+    try {
+      const raw = JSON.parse(await file.text());
+      const ok = window.confirm('Restore this backup and replace all current local records?');
+      if (!ok) return;
+      await restoreBackup(raw);
+      setActiveTopicId(null);
+      setActiveQuestionId(null);
+      await refresh();
+      showToast('Backup restored');
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not restore backup.');
+    }
+  };
+
+  const openAddQuestion = (opts?: { defaultSubjectId?: string; defaultTopicId?: string | null }) => {
+    const settings = getMainSettings();
+    setQuestionDialog({
+      open: true,
+      question: null,
+      defaultSubjectId: opts?.defaultSubjectId || settings.lastSubjectId || data.subjects[0]?.id,
+      defaultTopicId:
+        opts?.defaultTopicId !== undefined ? opts.defaultTopicId : settings.lastTopicId || null,
+    });
+  };
+
+  if (!ready) {
+    return (
+      <div className="content">
+        <p className="helper">Loading local study notebook…</p>
+      </div>
+    );
+  }
+
+  const activeTopic = activeTopicId ? data.topics.find((t) => t.id === activeTopicId) : null;
+  const activeQuestion = activeQuestionId
+    ? data.questions.find((q) => q.id === activeQuestionId)
+    : null;
+
+  let mainContent = null;
+  if (view === 'today') {
+    mainContent = (
+      <TodayView
+        data={data}
+        onSelectDuration={(minutes) => void updateSettings({ sessionMinutes: minutes })}
+        onStartSession={startSession}
+      />
+    );
+  } else if (view === 'topics') {
+    mainContent = activeTopic ? (
+      <TopicDetailView
+        topic={activeTopic}
+        data={data}
+        onBack={() => setActiveTopicId(null)}
+        onPracticeTopic={startTopicPractice}
+        onEditTopic={(topic) => setTopicDialog({ open: true, topic })}
+        onDeleteTopic={(topic) => void handleDeleteTopic(topic)}
+        onAddNote={(topic) => setNoteDialog({ open: true, topic, note: null })}
+        onEditNote={(note) => setNoteDialog({ open: true, note })}
+        onDeleteNote={(note) => void handleDeleteNote(note)}
+        onRecordNoteOutcome={(note, outcome) => void handleRecordNoteOutcome(note, outcome)}
+        onAddQuestion={(topic) =>
+          openAddQuestion({ defaultSubjectId: topic.subjectId, defaultTopicId: topic.id })
+        }
+        onOpenQuestion={(qId) => {
+          setView('questions');
+          setActiveQuestionId(qId);
+        }}
+      />
+    ) : (
+      <TopicsView
+        data={data}
+        selectedSubjectId={topicSubjectFilter}
+        search={topicSearch}
+        onSelectSubject={setTopicSubjectFilter}
+        onSearchChange={setTopicSearch}
+        onAddTopic={() => setTopicDialog({ open: true, topic: null })}
+        onOpenTopic={setActiveTopicId}
+        onEditTopic={(topic) => setTopicDialog({ open: true, topic })}
+        onDeleteTopic={(topic) => void handleDeleteTopic(topic)}
+      />
+    );
+  } else if (view === 'questions') {
+    mainContent = activeQuestion ? (
+      <QuestionDetailView
+        question={activeQuestion}
+        data={data}
+        onBack={() => setActiveQuestionId(null)}
+        onPractice={(q) => startSingleQuestion(q)}
+        onEdit={(q) => setQuestionDialog({ open: true, question: q })}
+        onDelete={(q) => void handleDeleteQuestion(q)}
+      />
+    ) : (
+      <QuestionsView
+        data={data}
+        selectedSubjectId={questionSubjectFilter}
+        statusFilter={questionStatusFilter}
+        search={questionSearch}
+        onSelectSubject={setQuestionSubjectFilter}
+        onSelectStatus={setQuestionStatusFilter}
+        onSearchChange={setQuestionSearch}
+        onAddQuestion={() => openAddQuestion()}
+        onOpenQuestion={(q) => setActiveQuestionId(q.id)}
+      />
+    );
+  } else if (view === 'mistakes') {
+    mainContent = (
+      <MistakesView
+        data={data}
+        onRetryMistake={(mistake) => {
+          const q = data.questions.find((item) => item.id === mistake.questionId);
+          if (q) startSingleQuestion(q, mistake);
+        }}
+        onOpenQuestion={(qId) => {
+          setView('questions');
+          setActiveQuestionId(qId);
+        }}
+      />
+    );
+  } else {
+    mainContent = (
+      <SettingsView
+        data={data}
+        onUpdateExamDate={(examDate) => updateSettings({ examDate })}
+        onExportBackup={handleExportBackup}
+        onRestoreBackup={handleRestoreBackup}
+      />
+    );
+  }
+
+  return (
+    <>
+      {!activeSession && (
+        <Layout
+          activeView={view}
+          pageLabel={PAGE_LABELS[view]}
+          onNavigate={handleNavigate}
+          onAddQuestion={() => openAddQuestion()}
+          storageError={storageError}
+          onDismissError={() => setStorageError(null)}
+        >
+          {mainContent}
+        </Layout>
+      )}
+
+      {topicDialog.open && (
+        <TopicFormDialog
+          subjects={data.subjects}
+          initialTopic={topicDialog.topic}
+          defaultSubjectId={topicSubjectFilter || data.subjects[0]?.id}
+          onSave={handleSaveTopic}
+          onClose={() => setTopicDialog({ open: false })}
+        />
+      )}
+
+      {noteDialog.open && (
+        <NoteFormDialog
+          initialNote={noteDialog.note}
+          onSave={handleSaveNote}
+          onClose={() => setNoteDialog({ open: false })}
+        />
+      )}
+
+      {questionDialog.open && (
+        <QuestionFormDialog
+          subjects={data.subjects}
+          topics={data.topics}
+          existingAssets={data.assets}
+          initialQuestion={questionDialog.question}
+          defaultSubjectId={questionDialog.defaultSubjectId}
+          defaultTopicId={questionDialog.defaultTopicId}
+          defaultType={getMainSettings().lastType || 'MCQ'}
+          onSave={handleSaveQuestion}
+          onDelete={(q) => void handleDeleteQuestion(q)}
+          onClose={() => setQuestionDialog({ open: false })}
+        />
+      )}
+
+      {activeSession && (
+        <StudySessionOverlay
+          sessionId={activeSession.id}
+          queue={activeSession.queue}
+          data={data}
+          onRecordQuestionAttempt={handleRecordQuestionAttempt}
+          onUpdateMistakeAfterMiss={handleUpdateMistakeAfterMiss}
+          onRecordCardReview={handleRecordCardReview}
+          onRecordNoteRevision={({ sessionId, noteId, outcome, seconds }) => {
+            const note = data.notes.find((n) => n.id === noteId);
+            if (!note) return Promise.resolve();
+            return handleRecordNoteOutcome(note, outcome, sessionId, seconds);
+          }}
+          onExit={() => {
+            setActiveSession(null);
+            void refresh();
+          }}
+        />
+      )}
+
+      <Toast message={toast} />
+    </>
+  );
+}

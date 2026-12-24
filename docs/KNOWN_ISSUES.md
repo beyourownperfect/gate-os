@@ -1,17 +1,14 @@
 # Known issues
 
-- Browser storage is scoped to the browser profile and may be cleared; export backups regularly.
-- PDF display depends on browser support; Excalidraw is preserved as an original file rather than edited in-app.
-- Large attachments can exceed browser storage limits or make JSON exports large.
-- Offline install, attachment viewers, archive round trip, and full browser interaction flow still need live end-to-end checks. The in-app browser could not connect to the local server during implementation.
-- The visual note viewer currently opens the first asset in a package; selecting a secondary asset needs a targeted runtime check and follow-up.
+- **Remaining manual checks**: Live browser E2E verified Topics, Notes, Questions, Today, Mistakes, reload persistence, and 320px mobile layout with zero console errors. Clipboard image paste and file download/upload backup round-trip in the browser still need a manual check (both are covered in automated unit/IndexedDB tests).
+- **Local storage scope**: IndexedDB data is scoped to the current browser profile. Export JSON backups regularly from Settings.
+- **Database separation**: The React + TypeScript build uses `gate-os-react-db` and starts empty. Existing data in the old Vanilla JS `gate-os-db` is untouched and not automatically migrated.
+- **Service worker / offline PWA caching**: Not yet wired for the Vite `dist/` bundle in this refactor.
+- **Large attachments**: Many high-resolution screenshots can increase IndexedDB usage and JSON backup export size.
 
-- The 320px layout is covered by responsive CSS but was not checked using an emulated narrow viewport in this browser session.
-- Full app checks ran in the in-app browser profile; it does not expose the user's Chrome IndexedDB records. The GATE OS database name and schema upgrade path remain in place.
+## Resolved (2026-12-24)
 
+- Unused legacy root Vanilla JS files removed from `refactor/react-ts` (still preserved on `master` at `d6b59a8`).
 
-## Resolved
-
-- A legacy second paste listener duplicated pasted screenshots in question forms. Removed; the remaining handler appends clipboard images once.
-
-- Question deletion is destructive for that question’s linked screenshot and study history; the confirmation lists related record counts before deletion.
+- Duplicate seeded subjects under React 19 `StrictMode` (fixed via singleton `openPromise` and single `readwrite` transaction in `src/data/db.ts`; existing dev browsers created before the fix may need `gate-os-react-db` cleared once in DevTools → Application → IndexedDB).
+- Today waiting summary omitted unattempted new questions even when included in the session queue (fixed in `src/views/TodayView.tsx`).

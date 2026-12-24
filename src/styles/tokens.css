@@ -1,0 +1,35 @@
+:root {
+  /* Approved calm, hand-drawn study notebook palette */
+  --ink: #1D1F3B;
+  --ink-soft: #51566B;
+  --paper: #F6F8F4;
+  --white: #FFFFFF;
+  --yellow: #FFC31F;
+  --yellow-soft: #FFF6D7;
+  --vermilion: #C7361E;
+  --vermilion-soft: #FFF0EB;
+  --teal: #0B6F64;
+  --teal-soft: #E3F2ED;
+  --blue-soft: #DBEAFE;
+  --gray-soft: #E8E9E7;
+
+  /* Borders & sketch radii */
+  --radius-box: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  --radius-btn: 255px 12px 225px 12px / 12px 225px 12px 255px;
+  --radius-chip: 18px 5px 17px 6px;
+  --radius-input: 12px 4px 11px 5px;
+  --border-ink: 2px solid var(--ink);
+  --border-thin: 1.5px solid var(--ink);
+  --shadow-primary: 3px 3px 0 var(--ink);
+
+  /* System font fallbacks (no remote fonts) */
+  --font-display: ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing & sizing */
+  --sidebar-w: 176px;
+  --bottom-nav-h: 64px;
+  --topbar-h: 56px;
+  --touch-min: 44px;
+}
