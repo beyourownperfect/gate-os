@@ -9,6 +9,7 @@ interface SettingsViewProps {
   onUpdateExamDate: (examDate: string) => Promise<void>;
   onExportBackup: () => Promise<void>;
   onRestoreBackup: (file: File) => Promise<void>;
+  onLoadSampleData: () => Promise<void>;
   onClearAllStudyData: () => Promise<void>;
 }
 
@@ -17,6 +18,7 @@ export function SettingsView({
   onUpdateExamDate,
   onExportBackup,
   onRestoreBackup,
+  onLoadSampleData,
   onClearAllStudyData,
 }: SettingsViewProps) {
   const settings = data.settings.find((s) => s.id === 'main');
@@ -112,12 +114,25 @@ export function SettingsView({
         </section>
 
         <section className="panel">
-          <h2>Reset study data</h2>
+          <h2>Sample data & reset</h2>
           <p className="helper">
-            Removes all topics, notes, questions, attempts, mistakes, and screenshots while keeping
-            default subjects and settings.
+            Load sample topics, notes, screenshots, mistakes, and recall cards to test every screen,
+            or clear all study data to start fresh.
           </p>
-          <div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onLoadSampleData();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Load sample data
+            </Button>
             <Button
               variant="danger"
               disabled={busy}

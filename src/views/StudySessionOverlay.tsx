@@ -11,7 +11,6 @@ import type {
 import { MISTAKE_CAUSES } from '../types/models';
 import { shortSubjectName } from '../domain/subjects';
 import {
-  formatDuration,
   getNoteRevisionStats,
   isCorrect,
   openNoteSideWindow,
@@ -76,7 +75,6 @@ export function StudySessionOverlay({
   onExit,
 }: StudySessionOverlayProps) {
   const [index, setIndex] = useState(0);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const itemStartedAt = useRef<number>(Date.now());
 
   // Question item state
@@ -98,30 +96,13 @@ export function StudySessionOverlay({
   const [noteOpened, setNoteOpened] = useState(false);
   const [skeletonRevealed, setSkeletonRevealed] = useState(false);
 
-  // Summary + break timer state
+  // Summary state
   const [itemsDone, setItemsDone] = useState(0);
   const [mistakesCleared, setMistakesCleared] = useState(0);
   const [topicsImproved, setTopicsImproved] = useState<Set<string>>(new Set());
-  const [breakRemaining, setBreakRemaining] = useState<number | null>(null);
 
   const currentItem = queue[index];
   const isFinished = !currentItem;
-
-  useEffect(() => {
-    if (isFinished) return;
-    const timer = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isFinished]);
-
-  useEffect(() => {
-    if (breakRemaining === null || breakRemaining <= 0) return;
-    const timer = window.setInterval(() => {
-      setBreakRemaining((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [breakRemaining]);
 
   const resetItemState = () => {
     setPickedAnswer('');
@@ -236,18 +217,9 @@ export function StudySessionOverlay({
           </div>
 
           <div className="session-actions">
-            {breakRemaining === null ? (
-              <Button variant="primary" onClick={() => setBreakRemaining(300)}>
-                Start 5 min break
-              </Button>
-            ) : (
-              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '1.1rem' }}>
-                {breakRemaining > 0
-                  ? `Break: ${formatDuration(breakRemaining)}`
-                  : 'Break finished!'}
-              </span>
-            )}
-            <Button onClick={onExit}>Done</Button>
+            <Button variant="primary" onClick={onExit}>
+              Done
+            </Button>
           </div>
         </article>
       </div>
@@ -288,7 +260,6 @@ export function StudySessionOverlay({
             <span>
               {index + 1} / {queue.length}
             </span>
-            <span>{formatDuration(elapsedSeconds)}</span>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
             {index > 0 && (
@@ -416,7 +387,6 @@ export function StudySessionOverlay({
             <span>
               {index + 1} / {queue.length}
             </span>
-            <span>{formatDuration(elapsedSeconds)}</span>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
             {index > 0 && (
@@ -560,7 +530,6 @@ export function StudySessionOverlay({
           <span>
             {index + 1} / {queue.length}
           </span>
-          <span>{formatDuration(elapsedSeconds)}</span>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           {index > 0 && (

@@ -125,4 +125,33 @@ describe('IndexedDB repository and screenshot lifecycle', () => {
     expect(subjects.length).toBe(12);
     expect(new Set(subjects.map((s) => s.name)).size).toBe(12);
   });
+
+  it('auto-deduplicates pre-existing duplicate subjects and remaps linked records', async () => {
+    const subjects = await getAll('subjects');
+    const first = subjects[0];
+    const dup = await addRecord('subjects', {
+      name: first.name,
+      color: first.color,
+      order: first.order,
+    });
+    const topic = await addRecord('topics', {
+      subjectId: dup.id,
+      name: 'Remapped topic',
+      order: 0,
+    });
+    const q = await addRecord('questions', {
+      subjectId: dup.id,
+      topicId: topic.id,
+      type: 'MCQ',
+    });
+
+    const dbName = (await openDatabase()).name;
+    closeDatabase();
+    await openDatabase(dbName);
+
+    const cleanedSubjects = await getAll('subjects');
+    expect(cleanedSubjects.length).toBe(12);
+    expect((await getAll('topics')).find((t) => t.id === topic.id)?.subjectId).toBe(first.id);
+    expect((await getAll('questions')).find((item) => item.id === q.id)?.subjectId).toBe(first.id);
+  });
 });

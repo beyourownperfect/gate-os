@@ -130,12 +130,15 @@ async function getDb(): Promise<IDBDatabase> {
 
 async function seedDefaults(db: IDBDatabase): Promise<void> {
   // Single readwrite transaction guarantees atomic seeding with no duplicate subjects under StrictMode.
-  const subjectTx = db.transaction('subjects', 'readwrite');
+  const subjectTx = db.transaction(['subjects', 'topics', 'concepts', 'questions', 'settings'], 'readwrite');
   const subjectStore = subjectTx.objectStore('subjects');
   const existingSubjects = (await reqPromise(subjectStore.getAll())) as Array<{
     id: string;
     name: string;
+    color: string;
     order: number;
+    createdAt?: string;
+    updatedAt?: string;
   }>;
 
   if (existingSubjects.length === 0) {
@@ -150,8 +153,83 @@ async function seedDefaults(db: IDBDatabase): Promise<void> {
         updatedAt: nowIso(),
       });
     });
+  } else {
+    // Auto-deduplicate any duplicate subjects created before the StrictMode fix.
+    const byName = new Map<string, typeof existingSubjects>();
+    for (const s of existingSubjects) {
+      const key = s.name.trim().toLowerCase();
+      const list = byName.get(key) ?? [];
+      list.push(s);
+      byName.set(key, list);
+    }
+
+    const remap = new Map<string, string>();
+    for (const list of byName.values()) {
+      if (list.length <= 1) continue;
+      list.sort((a, b) => {
+        const aDefault = a.id.startsWith('default-subject-') ? 0 : 1;
+        const bDefault = b.id.startsWith('default-subject-') ? 0 : 1;
+        if (aDefault !== bDefault) return aDefault - bDefault;
+        return (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
+      });
+      const canonical = list[0];
+      for (const dup of list.slice(1)) {
+        remap.set(dup.id, canonical.id);
+        subjectStore.delete(dup.id);
+      }
+    }
+
+    if (remap.size > 0) {
+      for (const storeName of ['topics', 'concepts', 'questions'] as const) {
+        const store = subjectTx.objectStore(storeName);
+        const rows = (await reqPromise(store.getAll())) as Array<
+          BaseRecord & { subjectId?: string }
+        >;
+        for (const row of rows) {
+          if (row.subjectId && remap.has(row.subjectId)) {
+            store.put({
+              ...row,
+              subjectId: remap.get(row.subjectId),
+              updatedAt: nowIso(),
+            });
+          }
+        }
+      }
+
+      const settingsStore = subjectTx.objectStore('settings');
+      const main = (await reqPromise(settingsStore.get('main'))) as Settings | undefined;
+      if (main?.lastSubjectId && remap.has(main.lastSubjectId)) {
+        settingsStore.put({
+          ...main,
+          lastSubjectId: remap.get(main.lastSubjectId),
+          updatedAt: nowIso(),
+        });
+      }
+    }
   }
   await txDone(subjectTx);
+
+  // Ensure at most one open mistake per question (keeps most recently updated).
+  const mistakeTx = db.transaction('mistakes', 'readwrite');
+  const mistakeStore = mistakeTx.objectStore('mistakes');
+  const allMistakes = (await reqPromise(mistakeStore.getAll())) as Array<
+    BaseRecord & { questionId: string; clearedAt: string | null }
+  >;
+  const openByQ = new Map<string, typeof allMistakes>();
+  for (const m of allMistakes) {
+    if (m.clearedAt) continue;
+    const list = openByQ.get(m.questionId) ?? [];
+    list.push(m);
+    openByQ.set(m.questionId, list);
+  }
+  for (const list of openByQ.values()) {
+    if (list.length <= 1) continue;
+    list.sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+    for (const extra of list.slice(1)) {
+      mistakeStore.delete(extra.id);
+    }
+  }
+  await txDone(mistakeTx);
 
   const settingsTx = db.transaction('settings', 'readwrite');
   const settingsStore = settingsTx.objectStore('settings');

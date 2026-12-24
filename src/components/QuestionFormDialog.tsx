@@ -81,12 +81,17 @@ export function QuestionFormDialog({
   onClose,
 }: QuestionFormDialogProps) {
   const isEditing = Boolean(initialQuestion);
-  const [subjectId, setSubjectId] = useState(
-    initialQuestion?.subjectId || defaultSubjectId || subjects[0]?.id || '',
-  );
-  const [topicId, setTopicId] = useState<string>(
-    initialQuestion?.topicId ?? defaultTopicId ?? '',
-  );
+  const initialSubjectId =
+    initialQuestion?.subjectId || defaultSubjectId || subjects[0]?.id || '';
+  const rawInitialTopicId = initialQuestion?.topicId ?? defaultTopicId ?? '';
+  const validInitialTopicId = topics.some(
+    (t) => t.id === rawInitialTopicId && t.subjectId === initialSubjectId,
+  )
+    ? rawInitialTopicId
+    : '';
+
+  const [subjectId, setSubjectId] = useState(initialSubjectId);
+  const [topicId, setTopicId] = useState<string>(validInitialTopicId);
   const [type, setType] = useState<QuestionType>(initialQuestion?.type || defaultType);
   const [year, setYear] = useState<string>(
     initialQuestion?.year ? String(initialQuestion.year) : '',

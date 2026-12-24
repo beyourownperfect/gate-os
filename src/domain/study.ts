@@ -489,14 +489,15 @@ export function buildQueue({
 
   const seenQuestions = new Set<string>();
   const backlog: QueueItem[] = [];
+  const limitByMinutes = minutes > 0;
   let remaining = minutes;
 
   const tryAdd = (item: QueueItem) => {
     if (item.questionId && seenQuestions.has(item.questionId)) return;
-    if (backlog.length > 0 && !nearExam && item.estimate > remaining) return;
+    if (limitByMinutes && backlog.length > 0 && !nearExam && item.estimate > remaining) return;
     if (item.questionId) seenQuestions.add(item.questionId);
     backlog.push(item);
-    remaining -= item.estimate;
+    if (limitByMinutes) remaining -= item.estimate;
   };
 
   for (const m of dueMistakes) {

@@ -20,9 +20,12 @@ import { DEFAULT_EXAM_DATE } from './types/models';
 import {
   addDays,
   buildQueue,
+  dayOf,
   dueDate,
   getNoteRevisionStats,
   getTopicStatus,
+  isNoteDueForRevision,
+  isQuestionDue,
   noteDueDate,
   questionDisplayLabel,
   shouldClearMistake,
@@ -43,6 +46,7 @@ import {
   saveQuestionScreenshots,
 } from './data/db';
 import { exportBackup, restoreBackup } from './data/backup';
+import { loadSampleStudyData } from './data/seedSample';
 import { Layout } from './components/Layout';
 import { Toast } from './components/ui/Toast';
 import { TopicFormDialog } from './components/TopicFormDialog';
@@ -51,7 +55,7 @@ import {
   QuestionFormDialog,
   type QuestionSavePayload,
 } from './components/QuestionFormDialog';
-import { TodayView } from './views/TodayView';
+import { TodayView, type QueueFilter } from './views/TodayView';
 import { TopicsView } from './views/TopicsView';
 import { TopicDetailView } from './views/TopicDetailView';
 import { QuestionsView, type QuestionStatusFilter } from './views/QuestionsView';
@@ -505,25 +509,71 @@ export default function App() {
   };
 
   // --- Sessions ---
-  const startSession = (minutes: number) => {
+  const startQueue = (filter: QueueFilter) => {
+    const today = todayKey();
     const settings = getMainSettings();
-    const queue = buildQueue({
-      minutes,
-      questions: data.questions,
-      attempts: data.attempts,
-      cards: data.cards,
-      mistakes: data.mistakes,
-      notes: data.notes,
-      noteRevisions: data.noteRevisions,
-      events: data.events,
-      today: todayKey(),
-      examDate: settings.examDate,
-    });
+    let queue: QueueItem[] = [];
+
+    if (filter === 'mistakes') {
+      queue = data.mistakes
+        .filter((m) => !m.clearedAt && dayOf(m.dueAt) <= today)
+        .map((m) => ({
+          kind: 'mistake' as const,
+          id: m.id,
+          questionId: m.questionId,
+          estimate: 3,
+        }));
+    } else if (filter === 'notes') {
+      queue = data.notes
+        .filter((n) => isNoteDueForRevision(n, data.noteRevisions, today))
+        .map((n) => ({
+          kind: 'note' as const,
+          id: n.id,
+          noteId: n.id,
+          estimate: 5,
+        }));
+    } else if (filter === 'due-questions') {
+      queue = data.questions
+        .filter((q) => isQuestionDue(q, today))
+        .map((q) => ({
+          kind: 'question' as const,
+          id: q.id,
+          questionId: q.id,
+          estimate: 3,
+        }));
+    } else if (filter === 'new-questions') {
+      queue = data.questions
+        .filter((q) => !q.lastAttemptAt && !isQuestionDue(q, today))
+        .map((q) => ({
+          kind: 'question' as const,
+          id: q.id,
+          questionId: q.id,
+          estimate: 3,
+        }));
+    } else {
+      queue = buildQueue({
+        minutes: 0,
+        questions: data.questions,
+        attempts: data.attempts,
+        cards: data.cards,
+        mistakes: data.mistakes,
+        notes: data.notes,
+        noteRevisions: data.noteRevisions,
+        events: data.events,
+        today,
+        examDate: settings.examDate,
+      });
+    }
+
     if (queue.length === 0) {
-      showToast('Add a question or topic note first');
+      showToast('Nothing waiting in that queue');
       return;
     }
     setActiveSession({ id: createId(), queue });
+  };
+
+  const startSingleItem = (item: QueueItem) => {
+    setActiveSession({ id: createId(), queue: [item] });
   };
 
   const startTopicPractice = (topicId: string) => {
@@ -804,6 +854,22 @@ export default function App() {
     }
   };
 
+  const handleLoadSampleData = async () => {
+    const ok = window.confirm(
+      'Replace current study records with sample GATE CSE data for testing? Default subjects and settings will be kept.',
+    );
+    if (!ok) return;
+    try {
+      await loadSampleStudyData();
+      setActiveTopicId(null);
+      setActiveQuestionId(null);
+      await refresh();
+      showToast('Sample data loaded');
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not load sample data.');
+    }
+  };
+
   const handleClearAllStudyData = async () => {
     const ok = window.confirm(
       'Permanently clear ALL topics, notes, questions, attempts, mistakes, cards, and screenshots? Default subjects and settings will be kept.',
@@ -849,8 +915,17 @@ export default function App() {
     mainContent = (
       <TodayView
         data={data}
-        onSelectDuration={(minutes) => void updateSettings({ sessionMinutes: minutes })}
-        onStartSession={startSession}
+        onStartQueue={startQueue}
+        onStartSingleItem={startSingleItem}
+        onOpenSubjectTopics={(subjectId) => {
+          setTopicSubjectFilter(subjectId);
+          setView('topics');
+          setActiveTopicId(null);
+        }}
+        onNavigateMistakes={() => {
+          setView('mistakes');
+          setActiveQuestionId(null);
+        }}
       />
     );
   } else if (view === 'topics') {
@@ -937,6 +1012,7 @@ export default function App() {
         onUpdateExamDate={(examDate) => updateSettings({ examDate })}
         onExportBackup={handleExportBackup}
         onRestoreBackup={handleRestoreBackup}
+        onLoadSampleData={handleLoadSampleData}
         onClearAllStudyData={handleClearAllStudyData}
       />
     );
