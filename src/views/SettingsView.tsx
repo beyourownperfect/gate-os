@@ -9,6 +9,7 @@ interface SettingsViewProps {
   onUpdateExamDate: (examDate: string) => Promise<void>;
   onExportBackup: () => Promise<void>;
   onRestoreBackup: (file: File) => Promise<void>;
+  onClearAllStudyData: () => Promise<void>;
 }
 
 export function SettingsView({
@@ -16,6 +17,7 @@ export function SettingsView({
   onUpdateExamDate,
   onExportBackup,
   onRestoreBackup,
+  onClearAllStudyData,
 }: SettingsViewProps) {
   const settings = data.settings.find((s) => s.id === 'main');
   const [examDate, setExamDate] = useState(settings?.examDate || DEFAULT_EXAM_DATE);
@@ -101,9 +103,36 @@ export function SettingsView({
         <section className="panel">
           <h2>Review schedule</h2>
           <p className="helper">
-            Deterministic question schedule: Wrong or Guess → 1 day; Shaky → 3 days; Solid → 7, 21,
-            then 45 days for repeated Solid reviews.
+            Questions: Wrong or Guess → 1 day; Shaky → 3 days; Solid → 7, 21, then 45 days.
           </p>
+          <p className="helper">
+            Concept notes: Incomplete or Fuzzy → 1 day; Partial → 3 days; Can teach it → 7, 21,
+            then 45 days.
+          </p>
+        </section>
+
+        <section className="panel">
+          <h2>Reset study data</h2>
+          <p className="helper">
+            Removes all topics, notes, questions, attempts, mistakes, and screenshots while keeping
+            default subjects and settings.
+          </p>
+          <div>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onClearAllStudyData();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Clear all study data
+            </Button>
+          </div>
         </section>
       </div>
     </>

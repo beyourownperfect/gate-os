@@ -3,7 +3,9 @@ import type {
   Confidence,
   Mistake,
   Note,
+  NoteRetention,
   NoteRevision,
+  NoteRevisionOutcome,
   Question,
   QuestionType,
   QueueItem,
@@ -184,17 +186,138 @@ export function shouldClearMistake(correctRetryDays: string[]): boolean {
   return new Set(correctRetryDays.map(dayOf).filter(Boolean)).size >= 2;
 }
 
+export type NoteRetentionStatus = 'Unseen' | 'Incomplete' | 'Fuzzy' | 'Partial' | 'Teach-ready';
+
+/**
+ * Deterministic concept-note revision schedule:
+ * - incomplete or fuzzy -> 1 day (stage 0)
+ * - partial -> 3 days (stage 1)
+ * - teach -> 7 days (stage 2), 21 days (stage 3), 45 days (stage 4)
+ */
+export function noteDueDate(
+  currentStage: number | undefined,
+  outcome: NoteRevisionOutcome,
+  retention: NoteRetention | undefined,
+  today: string,
+  examDate?: string,
+): { stage: number; days: number; nextReviewAt: string; reason: string } {
+  let stage: number;
+  let days: number;
+  let reason: string;
+
+  if (outcome === 'incomplete') {
+    stage = 0;
+    days = 1;
+    reason = 'Left incomplete → revisit tomorrow';
+  } else if (retention === 'fuzzy') {
+    stage = 0;
+    days = 1;
+    reason = 'Fuzzy → revisit in 1 day';
+  } else if (retention === 'partial') {
+    stage = 1;
+    days = 3;
+    reason = 'Partial → revisit in 3 days';
+  } else {
+    // Default complete without explicit retention counts as teach/solid only if specified as 'teach';
+    // legacy records without retention default to 3 days.
+    if (retention === 'teach') {
+      const prev = Math.max(0, Number(currentStage) || 0);
+      if (prev < 2) {
+        stage = 2;
+        days = 7;
+      } else if (prev === 2) {
+        stage = 3;
+        days = 21;
+      } else {
+        stage = 4;
+        days = 45;
+      }
+      reason = `Can teach it → revisit in ${days} days`;
+    } else {
+      stage = 1;
+      days = 3;
+      reason = 'Complete → revisit in 3 days';
+    }
+  }
+
+  let next = addDays(today, days);
+  if (examDate) {
+    const cap = addDays(examDate, -1);
+    if (next > cap) next = cap;
+    if (next < today) next = today;
+  }
+
+  return { stage, days, nextReviewAt: next, reason };
+}
+
 export function getNoteRevisionStats(
   noteId: string,
   revisions: NoteRevision[],
-): { completeCount: number; incompleteCount: number; history: NoteRevision[] } {
+): {
+  completeCount: number;
+  incompleteCount: number;
+  history: NoteRevision[];
+  stage: number;
+  status: NoteRetentionStatus;
+  statusClass: string;
+  nextDueAt: string | null;
+} {
   const history = revisions
     .filter((r) => r.noteId === noteId)
     .sort((a, b) => b.reviewedAt.localeCompare(a.reviewedAt));
+  const completeCount = history.filter((r) => r.outcome === 'complete').length;
+  const incompleteCount = history.filter((r) => r.outcome === 'incomplete').length;
+
+  if (history.length === 0) {
+    return {
+      completeCount,
+      incompleteCount,
+      history,
+      stage: 0,
+      status: 'Unseen',
+      statusClass: 'not-started',
+      nextDueAt: null,
+    };
+  }
+
+  const latest = history[0];
+  let status: NoteRetentionStatus;
+  let statusClass: string;
+  if (latest.outcome === 'incomplete') {
+    status = 'Incomplete';
+    statusClass = 'studied';
+  } else if (latest.retention === 'fuzzy') {
+    status = 'Fuzzy';
+    statusClass = 'mistake';
+  } else if (latest.retention === 'teach') {
+    status = 'Teach-ready';
+    statusClass = 'retained';
+  } else {
+    status = 'Partial';
+    statusClass = 'practised';
+  }
+
+  const nextDueAt =
+    latest.nextReviewAt ||
+    addDays(
+      dayOf(latest.reviewedAt),
+      latest.outcome === 'incomplete'
+        ? 1
+        : latest.retention === 'fuzzy'
+          ? 1
+          : latest.retention === 'teach'
+            ? 7
+            : 3,
+    );
+
   return {
-    completeCount: history.filter((r) => r.outcome === 'complete').length,
-    incompleteCount: history.filter((r) => r.outcome === 'incomplete').length,
+    completeCount,
+    incompleteCount,
     history,
+    stage: latest.stage ?? 0,
+    status,
+    statusClass,
+    nextDueAt,
   };
 }
 
@@ -220,14 +343,33 @@ export function isNoteDueForRevision(
   const stats = getNoteRevisionStats(note.id, revisions);
   if (stats.history.length === 0) return true;
   const latest = stats.history[0];
-  const latestDay = dayOf(latest.reviewedAt);
-  if (latest.outcome === 'incomplete') {
-    // Re-queue on a subsequent day so it stays visible without looping in the same session.
-    return latestDay < today;
+  if (latest.outcome === 'incomplete' && dayOf(latest.reviewedAt) === today) {
+    // Re-queue starting next day so it doesn't loop immediately inside the same day.
+    return false;
   }
-  const intervalDays =
-    stats.completeCount >= 3 ? 21 : stats.completeCount === 2 ? 7 : 3;
-  return addDays(latestDay, intervalDays) <= today;
+  return Boolean(stats.nextDueAt && dayOf(stats.nextDueAt) <= today);
+}
+
+/**
+ * Opens a Google Sites note in a compact side popup window on desktop,
+ * falling back cleanly to a new tab if popups are blocked or on narrow screens.
+ */
+export function openNoteSideWindow(rawUrl: string): boolean {
+  const url = safeUrl(rawUrl);
+  if (!url) return false;
+  if (typeof window !== 'undefined' && window.innerWidth >= 900) {
+    const width = Math.min(760, Math.round(window.screen.availWidth * 0.48));
+    const height = Math.min(920, Math.round(window.screen.availHeight * 0.9));
+    const left = Math.max(0, window.screen.availWidth - width);
+    const popup = window.open(
+      url,
+      'gate-os-note-window',
+      `popup=yes,noopener,noreferrer,width=${width},height=${height},left=${left},top=20`,
+    );
+    if (popup) return true;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+  return true;
 }
 
 export function isQuestionDue(question: Question, today: string): boolean {

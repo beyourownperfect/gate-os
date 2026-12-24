@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AppData,
+  Attempt,
   Confidence,
   Mistake,
   MistakeCause,
   NavView,
   Note,
+  NoteRetention,
+  NoteRevision,
   NoteRevisionOutcome,
   Question,
   QueueItem,
+  RecallCard,
   Settings,
   Topic,
 } from './types/models';
@@ -17,12 +21,16 @@ import {
   addDays,
   buildQueue,
   dueDate,
+  getNoteRevisionStats,
+  getTopicStatus,
+  noteDueDate,
   questionDisplayLabel,
   shouldClearMistake,
   todayKey,
 } from './domain/study';
 import {
   addRecord,
+  clearAllStudyData,
   createId,
   deleteAssetsByIds,
   deleteQuestionTransactional,
@@ -75,11 +83,18 @@ const PAGE_LABELS: Record<NavView, string> = {
   settings: 'Settings',
 };
 
+interface ToastState {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
 export default function App() {
   const [data, setData] = useState<AppData>(EMPTY_DATA);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   // Topics is the first screen on launch.
   const [view, setView] = useState<NavView>('topics');
@@ -115,12 +130,26 @@ export default function App() {
     queue: QueueItem[];
   } | null>(null);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.setTimeout(() => {
-      setToast((current) => (current === message ? null : current));
-    }, 2400);
-  }, []);
+  const showToast = useCallback(
+    (message: string, opts?: { actionLabel?: string; onAction?: () => void; duration?: number }) => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      setToast({
+        message,
+        actionLabel: opts?.actionLabel,
+        onAction: opts?.onAction,
+      });
+      toastTimerRef.current = window.setTimeout(
+        () => {
+          setToast(null);
+          toastTimerRef.current = null;
+        },
+        opts?.duration ?? (opts?.onAction ? 6000 : 2500),
+      );
+    },
+    [],
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -222,7 +251,13 @@ export default function App() {
   };
 
   // --- Notes & Concept-note revision outcomes ---
-  const handleSaveNote = async (values: { id?: string; title: string; url: string }) => {
+  const handleSaveNote = async (values: {
+    id?: string;
+    title: string;
+    url: string;
+    keyTrap: string;
+    recallSkeleton: string;
+  }) => {
     if (values.id) {
       const existing = data.notes.find((n) => n.id === values.id);
       if (existing) {
@@ -230,6 +265,8 @@ export default function App() {
           ...existing,
           title: values.title,
           url: values.url || undefined,
+          keyTrap: values.keyTrap || undefined,
+          recallSkeleton: values.recallSkeleton || undefined,
         });
         showToast('Note updated');
       }
@@ -248,6 +285,8 @@ export default function App() {
         topicId: topic.id,
         title: values.title,
         url: values.url || undefined,
+        keyTrap: values.keyTrap || undefined,
+        recallSkeleton: values.recallSkeleton || undefined,
         sourceTool: values.url ? 'Google Sites' : 'Saved note',
       });
       showToast('Note added');
@@ -256,11 +295,19 @@ export default function App() {
   };
 
   const handleDeleteNote = async (note: Note) => {
-    if (!window.confirm(`Delete note “${note.title}”?`)) return;
     try {
       await deleteRecord('notes', note.id);
       await refresh();
-      showToast('Note deleted');
+      showToast('Note deleted', {
+        actionLabel: 'Undo',
+        onAction: () => {
+          void (async () => {
+            await putRecord('notes', note);
+            await refresh();
+            showToast('Note restored');
+          })();
+        },
+      });
     } catch (err) {
       setStorageError(err instanceof Error ? err.message : 'Could not delete note.');
     }
@@ -269,28 +316,128 @@ export default function App() {
   const handleRecordNoteOutcome = async (
     note: Note,
     outcome: NoteRevisionOutcome,
+    retention?: NoteRetention,
     sessionId?: string,
     seconds = 0,
   ) => {
     const reviewedAt = nowIso();
-    await addRecord('noteRevisions', {
+    const today = todayKey();
+    const stats = getNoteRevisionStats(note.id, data.noteRevisions);
+    const plan = noteDueDate(
+      stats.stage,
+      outcome,
+      retention,
+      today,
+      getMainSettings().examDate,
+    );
+    const savedRevision = await addRecord('noteRevisions', {
       noteId: note.id,
       conceptId: note.conceptId,
       topicId: note.topicId ?? null,
       outcome,
+      retention,
+      stage: plan.stage,
+      nextReviewAt: plan.nextReviewAt,
       reviewedAt,
       sessionId,
     });
-    await addRecord('events', {
+    const savedEvent = await addRecord('events', {
       type: 'note',
       noteId: note.id,
       completedAt: reviewedAt,
       correct: outcome === 'complete',
       seconds,
+      scheduledFor: plan.nextReviewAt,
       sessionId,
     });
     await refresh();
-    showToast(outcome === 'complete' ? 'Revision marked complete' : 'Marked incomplete');
+    showToast(plan.reason, {
+      actionLabel: 'Undo',
+      onAction: () => {
+        void (async () => {
+          await deleteRecord('noteRevisions', savedRevision.id);
+          await deleteRecord('events', savedEvent.id);
+          await refresh();
+          showToast('Note revision undone');
+        })();
+      },
+    });
+  };
+
+  const handleDeleteNoteRevision = async (revision: NoteRevision) => {
+    try {
+      await deleteRecord('noteRevisions', revision.id);
+      await refresh();
+      showToast('Revision removed', {
+        actionLabel: 'Undo',
+        onAction: () => {
+          void (async () => {
+            await putRecord('noteRevisions', revision);
+            await refresh();
+            showToast('Revision restored');
+          })();
+        },
+      });
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not delete revision.');
+    }
+  };
+
+  const handleDeleteCard = async (card: RecallCard) => {
+    try {
+      await deleteRecord('cards', card.id);
+      await refresh();
+      showToast('Card deleted', {
+        actionLabel: 'Undo',
+        onAction: () => {
+          void (async () => {
+            await putRecord('cards', card);
+            await refresh();
+            showToast('Card restored');
+          })();
+        },
+      });
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not delete card.');
+    }
+  };
+
+  const handleDeleteAttempt = async (attempt: Attempt) => {
+    try {
+      await deleteRecord('attempts', attempt.id);
+      await refresh();
+      showToast('Attempt deleted', {
+        actionLabel: 'Undo',
+        onAction: () => {
+          void (async () => {
+            await putRecord('attempts', attempt);
+            await refresh();
+            showToast('Attempt restored');
+          })();
+        },
+      });
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not delete attempt.');
+    }
+  };
+
+  const handleDeleteMistake = async (mistake: Mistake) => {
+    try {
+      await deleteRecord('mistakes', mistake.id);
+      await refresh();
+      showToast('Mistake removed', {
+        actionLabel: 'Undo',
+        onAction: () => {
+          void (async () => {
+            await putRecord('mistakes', mistake);
+            await refresh();
+            showToast('Mistake restored');
+          })();
+        },
+      });
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not remove mistake.');
+    }
   };
 
   // --- Questions CRUD ---
@@ -438,6 +585,14 @@ export default function App() {
     const question = data.questions.find((q) => q.id === questionId);
     if (!question) throw new Error('Question not found.');
 
+    const prevTopicStatus = question.topicId
+      ? getTopicStatus(
+          data.questions.filter((q) => q.topicId === question.topicId),
+          data.attempts,
+          data.mistakes,
+        ).status
+      : null;
+
     const today = todayKey();
     const settings = getMainSettings();
     const schedule = dueDate(
@@ -510,7 +665,22 @@ export default function App() {
       }
     }
 
-    await refresh();
+    const updatedData = await loadAllData();
+    setData(updatedData);
+
+    // Tactile progress pulse when a topic levels up!
+    if (question.topicId && prevTopicStatus) {
+      const nextStatus = getTopicStatus(
+        updatedData.questions.filter((q) => q.topicId === question.topicId),
+        updatedData.attempts,
+        updatedData.mistakes,
+      ).status;
+      if (nextStatus !== prevTopicStatus) {
+        const t = updatedData.topics.find((item) => item.id === question.topicId);
+        if (t) showToast(`${t.name} → ${nextStatus}`);
+      }
+    }
+
     return {
       clearedMistake,
       mistakeId: outMistakeId,
@@ -601,7 +771,7 @@ export default function App() {
     await refresh();
   };
 
-  // --- Backup / Restore ---
+  // --- Backup / Restore / Clear ---
   const handleExportBackup = async () => {
     try {
       const payload = await exportBackup();
@@ -631,6 +801,22 @@ export default function App() {
       showToast('Backup restored');
     } catch (err) {
       setStorageError(err instanceof Error ? err.message : 'Could not restore backup.');
+    }
+  };
+
+  const handleClearAllStudyData = async () => {
+    const ok = window.confirm(
+      'Permanently clear ALL topics, notes, questions, attempts, mistakes, cards, and screenshots? Default subjects and settings will be kept.',
+    );
+    if (!ok) return;
+    try {
+      await clearAllStudyData();
+      setActiveTopicId(null);
+      setActiveQuestionId(null);
+      await refresh();
+      showToast('All study data cleared');
+    } catch (err) {
+      setStorageError(err instanceof Error ? err.message : 'Could not clear study data.');
     }
   };
 
@@ -679,7 +865,11 @@ export default function App() {
         onAddNote={(topic) => setNoteDialog({ open: true, topic, note: null })}
         onEditNote={(note) => setNoteDialog({ open: true, note })}
         onDeleteNote={(note) => void handleDeleteNote(note)}
-        onRecordNoteOutcome={(note, outcome) => void handleRecordNoteOutcome(note, outcome)}
+        onRecordNoteOutcome={(note, outcome, retention) =>
+          void handleRecordNoteOutcome(note, outcome, retention)
+        }
+        onDeleteNoteRevision={(rev) => void handleDeleteNoteRevision(rev)}
+        onDeleteCard={(card) => void handleDeleteCard(card)}
         onAddQuestion={(topic) =>
           openAddQuestion({ defaultSubjectId: topic.subjectId, defaultTopicId: topic.id })
         }
@@ -710,6 +900,7 @@ export default function App() {
         onPractice={(q) => startSingleQuestion(q)}
         onEdit={(q) => setQuestionDialog({ open: true, question: q })}
         onDelete={(q) => void handleDeleteQuestion(q)}
+        onDeleteAttempt={(a) => void handleDeleteAttempt(a)}
       />
     ) : (
       <QuestionsView
@@ -732,6 +923,7 @@ export default function App() {
           const q = data.questions.find((item) => item.id === mistake.questionId);
           if (q) startSingleQuestion(q, mistake);
         }}
+        onDeleteMistake={(m) => void handleDeleteMistake(m)}
         onOpenQuestion={(qId) => {
           setView('questions');
           setActiveQuestionId(qId);
@@ -745,6 +937,7 @@ export default function App() {
         onUpdateExamDate={(examDate) => updateSettings({ examDate })}
         onExportBackup={handleExportBackup}
         onRestoreBackup={handleRestoreBackup}
+        onClearAllStudyData={handleClearAllStudyData}
       />
     );
   }
@@ -805,10 +998,10 @@ export default function App() {
           onRecordQuestionAttempt={handleRecordQuestionAttempt}
           onUpdateMistakeAfterMiss={handleUpdateMistakeAfterMiss}
           onRecordCardReview={handleRecordCardReview}
-          onRecordNoteRevision={({ sessionId, noteId, outcome, seconds }) => {
+          onRecordNoteRevision={({ sessionId, noteId, outcome, retention, seconds }) => {
             const note = data.notes.find((n) => n.id === noteId);
             if (!note) return Promise.resolve();
-            return handleRecordNoteOutcome(note, outcome, sessionId, seconds);
+            return handleRecordNoteOutcome(note, outcome, retention, sessionId, seconds);
           }}
           onExit={() => {
             setActiveSession(null);
@@ -817,7 +1010,11 @@ export default function App() {
         />
       )}
 
-      <Toast message={toast} />
+      <Toast
+        message={toast?.message ?? null}
+        actionLabel={toast?.actionLabel}
+        onAction={toast?.onAction}
+      />
     </>
   );
 }

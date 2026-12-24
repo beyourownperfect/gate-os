@@ -32,6 +32,15 @@ export function TodayView({ data, onSelectDuration, onStartSession }: TodayViewP
 
   const rounds = getCompletedRoundsToday(data.events, today);
 
+  const todayEvents = data.events.filter((e) => dayOf(e.completedAt) === today);
+  const doneQuestions = todayEvents.filter((e) => e.type === 'question').length;
+  const doneNotes = todayEvents.filter((e) => e.type === 'note').length;
+  const doneCards = todayEvents.filter((e) => e.type === 'card').length;
+  const logParts: string[] = [];
+  if (doneQuestions) logParts.push(`${doneQuestions} question${doneQuestions === 1 ? '' : 's'}`);
+  if (doneNotes) logParts.push(`${doneNotes} note${doneNotes === 1 ? '' : 's'}`);
+  if (doneCards) logParts.push(`${doneCards} card${doneCards === 1 ? '' : 's'}`);
+
   const waitingParts: string[] = [];
   if (dueMistakes) waitingParts.push(`${dueMistakes} mistake${dueMistakes === 1 ? '' : 's'}`);
   if (dueCards) waitingParts.push(`${dueCards} card${dueCards === 1 ? '' : 's'}`);
@@ -74,6 +83,12 @@ export function TodayView({ data, onSelectDuration, onStartSession }: TodayViewP
         ))}
         <span className="helper">{rounds}/4 today</span>
       </div>
+
+      {logParts.length > 0 && (
+        <div className="today-log">
+          Completed today: <b>{logParts.join(' · ')}</b>
+        </div>
+      )}
     </section>
   );
 }

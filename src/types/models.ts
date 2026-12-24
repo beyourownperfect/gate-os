@@ -3,6 +3,7 @@ export type Confidence = 'Guess' | 'Shaky' | 'Solid';
 export type MistakeCause = 'Concept gap' | 'Misread' | 'Calculation' | 'Recall';
 export type TopicStatus = 'Not started' | 'Studied' | 'Practised' | 'Retained';
 export type NoteRevisionOutcome = 'incomplete' | 'complete';
+export type NoteRetention = 'fuzzy' | 'partial' | 'teach';
 
 export type NavView = 'today' | 'topics' | 'questions' | 'mistakes' | 'settings';
 
@@ -73,6 +74,8 @@ export interface Note extends BaseRecord {
   topicId?: string | null;
   title: string;
   url?: string;
+  keyTrap?: string;
+  recallSkeleton?: string;
   sourceTool?: string;
   description?: string;
 }
@@ -82,6 +85,9 @@ export interface NoteRevision extends BaseRecord {
   conceptId: string;
   topicId: string | null;
   outcome: NoteRevisionOutcome;
+  retention?: NoteRetention;
+  stage?: number;
+  nextReviewAt?: string;
   reviewedAt: string;
   sessionId?: string;
 }

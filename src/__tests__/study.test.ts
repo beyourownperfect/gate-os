@@ -6,6 +6,7 @@ import {
   getTopicStatus,
   isCorrect,
   isNoteDueForRevision,
+  noteDueDate,
   safeUrl,
   shouldClearMistake,
 } from '../domain/study';
@@ -170,6 +171,45 @@ describe('concept-note revisions and queue', () => {
     expect(isNoteDueForRevision(note, [rev1], '2026-12-24')).toBe(true);
     expect(isNoteDueForRevision(note, [rev1, rev2], '2026-12-25')).toBe(false);
     expect(isNoteDueForRevision(note, [rev1, rev2], '2026-12-27')).toBe(true);
+  });
+
+  it('schedules note revisions with teach-back retention tiers (1 / 3 / 7 / 21 / 45)', () => {
+    expect(noteDueDate(0, 'incomplete', undefined, '2026-12-24')).toMatchObject({
+      stage: 0,
+      days: 1,
+      nextReviewAt: '2026-12-25',
+    });
+    expect(noteDueDate(2, 'complete', 'fuzzy', '2026-12-24')).toMatchObject({
+      stage: 0,
+      days: 1,
+      nextReviewAt: '2026-12-25',
+    });
+    expect(noteDueDate(0, 'complete', 'partial', '2026-12-24')).toMatchObject({
+      stage: 1,
+      days: 3,
+      nextReviewAt: '2026-12-27',
+    });
+    const t1 = noteDueDate(0, 'complete', 'teach', '2026-12-24');
+    expect(t1).toMatchObject({ stage: 2, days: 7, nextReviewAt: '2026-12-31' });
+    const t2 = noteDueDate(t1.stage, 'complete', 'teach', '2026-12-31');
+    expect(t2).toMatchObject({ stage: 3, days: 21, nextReviewAt: '2027-01-21' });
+    const t3 = noteDueDate(t2.stage, 'complete', 'teach', '2027-01-21');
+    expect(t3).toMatchObject({ stage: 4, days: 45, nextReviewAt: '2027-03-07' });
+
+    const teachRev: NoteRevision = {
+      id: 'rt',
+      noteId: 'n1',
+      conceptId: 'c1',
+      topicId: 't1',
+      outcome: 'complete',
+      retention: 'teach',
+      stage: 2,
+      nextReviewAt: '2026-12-31',
+      reviewedAt: '2026-12-24T12:00:00Z',
+      createdAt: ts,
+      updatedAt: ts,
+    };
+    expect(getNoteRevisionStats('n1', [teachRev]).status).toBe('Teach-ready');
   });
 
   it('includes due concept notes in the Today queue', () => {

@@ -13,10 +13,16 @@ function MistakeThumb({ asset }: { asset?: Asset }) {
 interface MistakesViewProps {
   data: AppData;
   onRetryMistake: (mistake: Mistake) => void;
+  onDeleteMistake: (mistake: Mistake) => void;
   onOpenQuestion: (questionId: string) => void;
 }
 
-export function MistakesView({ data, onRetryMistake, onOpenQuestion }: MistakesViewProps) {
+export function MistakesView({
+  data,
+  onRetryMistake,
+  onDeleteMistake,
+  onOpenQuestion,
+}: MistakesViewProps) {
   const openMistakes = data.mistakes.filter((m) => !m.clearedAt);
   const questionsById = new Map(data.questions.map((q) => [q.id, q]));
   const subjectsById = new Map(data.subjects.map((s) => [s.id, s]));
@@ -86,9 +92,19 @@ export function MistakesView({ data, onRetryMistake, onOpenQuestion }: MistakesV
                       </div>
                     </div>
 
-                    <Button variant="primary" size="small" onClick={() => onRetryMistake(mistake)}>
-                      Retry
-                    </Button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Button variant="primary" size="small" onClick={() => onRetryMistake(mistake)}>
+                        Retry
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="small"
+                        aria-label="Remove mistake"
+                        onClick={() => onDeleteMistake(mistake)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </article>
                 );
               })}

@@ -6,13 +6,21 @@ import { Button } from './ui/Button';
 
 interface NoteFormDialogProps {
   initialNote?: Note | null;
-  onSave: (values: { id?: string; title: string; url: string }) => Promise<void>;
+  onSave: (values: {
+    id?: string;
+    title: string;
+    url: string;
+    keyTrap: string;
+    recallSkeleton: string;
+  }) => Promise<void>;
   onClose: () => void;
 }
 
 export function NoteFormDialog({ initialNote, onSave, onClose }: NoteFormDialogProps) {
   const [title, setTitle] = useState(initialNote?.title ?? '');
   const [url, setUrl] = useState(initialNote?.url ?? '');
+  const [keyTrap, setKeyTrap] = useState(initialNote?.keyTrap ?? '');
+  const [recallSkeleton, setRecallSkeleton] = useState(initialNote?.recallSkeleton ?? '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -37,7 +45,13 @@ export function NoteFormDialog({ initialNote, onSave, onClose }: NoteFormDialogP
     setSaving(true);
     setError(null);
     try {
-      await onSave({ id: initialNote?.id, title: trimmedTitle, url: trimmedUrl });
+      await onSave({
+        id: initialNote?.id,
+        title: trimmedTitle,
+        url: trimmedUrl,
+        keyTrap: keyTrap.trim(),
+        recallSkeleton: recallSkeleton.trim(),
+      });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save note.');
@@ -72,7 +86,31 @@ export function NoteFormDialog({ initialNote, onSave, onClose }: NoteFormDialogP
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://sites.google.com/view/..."
           />
-          <p className="helper">Opens in a new tab. GATE OS never embeds or fetches the page.</p>
+          <p className="helper">
+            Google Sites blocks embedding in iframes; use Open side-by-side ↗ during study sessions.
+          </p>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="note-trap-input">Key contrast / GATE trap (optional)</label>
+          <input
+            id="note-trap-input"
+            className="field"
+            value={keyTrap}
+            onChange={(e) => setKeyTrap(e.target.value)}
+            placeholder="e.g. Tag bits shrink as associativity drops"
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="note-skeleton-input">Offline recall skeleton (optional)</label>
+          <textarea
+            id="note-skeleton-input"
+            className="textarea"
+            value={recallSkeleton}
+            onChange={(e) => setRecallSkeleton(e.target.value)}
+            placeholder="2–3 short bullets to check offline before opening Google Sites"
+          />
         </div>
 
         {error && <p className="helper" style={{ color: 'var(--vermilion)' }}>{error}</p>}

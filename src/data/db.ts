@@ -354,3 +354,24 @@ export async function deleteAssetsByIds(assetIds: string[]): Promise<void> {
   }
   await txDone(tx);
 }
+
+export async function clearAllStudyData(): Promise<void> {
+  const db = await getDb();
+  const storesToClear: StoreName[] = [
+    'topics',
+    'concepts',
+    'questions',
+    'attempts',
+    'notes',
+    'noteRevisions',
+    'assets',
+    'events',
+    'cards',
+    'mistakes',
+  ];
+  const tx = db.transaction(storesToClear, 'readwrite');
+  for (const storeName of storesToClear) {
+    tx.objectStore(storeName).clear();
+  }
+  await txDone(tx);
+}

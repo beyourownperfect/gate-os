@@ -29,7 +29,7 @@ export function Layout({
 }: LayoutProps) {
   return (
     <div className="app-shell">
-      <aside className="sidebar" aria-label="Primary navigation">
+      <header className="top-nav-bar">
         <a
           className="brand"
           href="#topics"
@@ -41,15 +41,15 @@ export function Layout({
           <span className="brand-mark" aria-hidden="true">
             G
           </span>
-          <span>GATE OS</span>
+          <span className="brand-text">GATE OS</span>
         </a>
 
-        <nav className="nav-list" aria-label="Main navigation">
+        <nav className="top-tabs" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.view}
               type="button"
-              className={`nav-item ${activeView === item.view ? 'active' : ''}`}
+              className={`top-tab ${activeView === item.view ? 'active' : ''}`}
               aria-current={activeView === item.view ? 'page' : undefined}
               onClick={() => onNavigate(item.view)}
             >
@@ -59,51 +59,70 @@ export function Layout({
               <span>{item.label}</span>
             </button>
           ))}
+        </nav>
+
+        <div className="top-bar-actions">
           <button
             type="button"
-            className="nav-item add-nav"
+            className="btn btn-primary btn-small top-add-btn"
             onClick={onAddQuestion}
           >
-            <span className="nav-icon" aria-hidden="true">
-              +
-            </span>
-            <span>Add</span>
+            + Add
           </button>
-        </nav>
-      </aside>
-
-      <div className="main-area">
-        <header className="topbar">
-          <div className="crumb">
-            GATE OS <span>/</span> <b>{pageLabel}</b>
-          </div>
           <button
             type="button"
             className={`icon-btn ${activeView === 'settings' ? 'active' : ''}`}
-            aria-label="Settings"
+            aria-label={`Settings (${pageLabel})`}
             aria-current={activeView === 'settings' ? 'page' : undefined}
             onClick={() => onNavigate('settings')}
           >
             ⚙
           </button>
-        </header>
+        </div>
+      </header>
 
-        <main className="content">
-          {storageError && (
-            <div className="error-banner" role="alert">
-              <span>{storageError}</span>
-              <button
-                type="button"
-                className="btn btn-small btn-secondary"
-                onClick={onDismissError}
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-          {children}
-        </main>
-      </div>
+      <main className="content">
+        {storageError && (
+          <div className="error-banner" role="alert">
+            <span>{storageError}</span>
+            <button
+              type="button"
+              className="btn btn-small btn-secondary"
+              onClick={onDismissError}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+        {children}
+      </main>
+
+      <nav className="bottom-nav" aria-label="Mobile navigation">
+        {NAV_ITEMS.map((item) => (
+          <button
+            key={item.view}
+            type="button"
+            className={`bottom-nav-item ${activeView === item.view ? 'active' : ''}`}
+            aria-current={activeView === item.view ? 'page' : undefined}
+            onClick={() => onNavigate(item.view)}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span>{item.label}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          className="bottom-nav-item add-nav"
+          onClick={onAddQuestion}
+        >
+          <span className="nav-icon" aria-hidden="true">
+            +
+          </span>
+          <span>Add</span>
+        </button>
+      </nav>
     </div>
   );
 }

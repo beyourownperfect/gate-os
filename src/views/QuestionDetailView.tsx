@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AppData, Asset, Question } from '../types/models';
+import type { AppData, Asset, Attempt, Question } from '../types/models';
 import { shortSubjectName } from '../domain/subjects';
 import { formatShortDate, questionDisplayLabel, safeUrl } from '../domain/study';
 import { useObjectUrl } from '../hooks/useObjectUrl';
@@ -18,6 +18,7 @@ interface QuestionDetailViewProps {
   onPractice: (question: Question) => void;
   onEdit: (question: Question) => void;
   onDelete: (question: Question) => void;
+  onDeleteAttempt: (attempt: Attempt) => void;
 }
 
 export function QuestionDetailView({
@@ -27,6 +28,7 @@ export function QuestionDetailView({
   onPractice,
   onEdit,
   onDelete,
+  onDeleteAttempt,
 }: QuestionDetailViewProps) {
   const [revealed, setRevealed] = useState(false);
   const subject = data.subjects.find((s) => s.id === question.subjectId);
@@ -122,9 +124,19 @@ export function QuestionDetailView({
                     {a.mistakeCategory ? ` · ${a.mistakeCategory}` : ''}
                   </span>
                 </div>
-                <span className="helper">
-                  {Array.isArray(a.answer) ? a.answer.join(', ') : a.answer}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="helper">
+                    {Array.isArray(a.answer) ? a.answer.join(', ') : a.answer}
+                  </span>
+                  <Button
+                    size="small"
+                    variant="danger"
+                    aria-label={`Delete attempt from ${formatShortDate(a.createdAt)}`}
+                    onClick={() => onDeleteAttempt(a)}
+                  >
+                    Delete
+                  </Button>
+                </div>
               </div>
             ))}
           </div>

@@ -4,6 +4,7 @@ import type {
   Asset,
   Confidence,
   MistakeCause,
+  NoteRetention,
   NoteRevisionOutcome,
   QueueItem,
 } from '../types/models';
@@ -13,6 +14,7 @@ import {
   formatDuration,
   getNoteRevisionStats,
   isCorrect,
+  openNoteSideWindow,
   questionDisplayLabel,
   safeUrl,
 } from '../domain/study';
@@ -24,12 +26,6 @@ function SessionImage({ asset }: { asset: Asset }) {
   const url = useObjectUrl(asset.blob);
   if (!url) return null;
   return <img src={url} alt={asset.name || 'Question screenshot'} />;
-}
-
-export interface SessionResult {
-  itemsDone: number;
-  mistakesCleared: number;
-  topicsImproved: number;
 }
 
 interface StudySessionOverlayProps {
@@ -63,6 +59,7 @@ interface StudySessionOverlayProps {
     sessionId: string;
     noteId: string;
     outcome: NoteRevisionOutcome;
+    retention?: NoteRetention;
     seconds: number;
   }) => Promise<void>;
   onExit: () => void;
@@ -99,6 +96,7 @@ export function StudySessionOverlay({
 
   // Note revision state
   const [noteOpened, setNoteOpened] = useState(false);
+  const [skeletonRevealed, setSkeletonRevealed] = useState(false);
 
   // Summary + break timer state
   const [itemsDone, setItemsDone] = useState(0);
@@ -133,6 +131,7 @@ export function StudySessionOverlay({
     setNextTimeText('');
     setCardRevealed(false);
     setNoteOpened(false);
+    setSkeletonRevealed(false);
     itemStartedAt.current = Date.now();
   };
 
@@ -141,9 +140,74 @@ export function StudySessionOverlay({
     setIndex((prev) => prev + 1);
   };
 
+  const goBack = () => {
+    if (index <= 0) return;
+    resetItemState();
+    setIndex((prev) => prev - 1);
+  };
+
   const secondsOnItem = () => Math.max(1, Math.round((Date.now() - itemStartedAt.current) / 1000));
 
-  const progressPct = queue.length ? Math.round((Math.min(index, queue.length) / queue.length) * 100) : 100;
+  const progressPct = queue.length
+    ? Math.round((Math.min(index, queue.length) / queue.length) * 100)
+    : 100;
+
+  // Keyboard shortcuts for fast tactile question sessions
+  useEffect(() => {
+    if (!currentItem || (currentItem.kind !== 'question' && currentItem.kind !== 'mistake')) {
+      return;
+    }
+    const question = data.questions.find((q) => q.id === currentItem.questionId);
+    if (!question) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const key = event.key.toUpperCase();
+      if (!feedback && !awaitingSelfMark && question.type !== 'NAT') {
+        const optionMap: Record<string, string> = {
+          A: 'A',
+          B: 'B',
+          C: 'C',
+          D: 'D',
+          '1': 'A',
+          '2': 'B',
+          '3': 'C',
+          '4': 'D',
+        };
+        const letter = optionMap[key];
+        if (letter) {
+          event.preventDefault();
+          if (question.type === 'MSQ') {
+            setPickedAnswer((prev) => {
+              const set = new Set(Array.isArray(prev) ? prev : []);
+              if (set.has(letter)) set.delete(letter);
+              else set.add(letter);
+              return [...set].sort();
+            });
+          } else {
+            setPickedAnswer(letter);
+          }
+          return;
+        }
+        if (key === 'G') {
+          event.preventDefault();
+          setConfidence('Guess');
+        } else if (key === 'S') {
+          event.preventDefault();
+          setConfidence('Shaky');
+        } else if (key === 'D') {
+          event.preventDefault();
+          setConfidence('Solid');
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentItem, data.questions, feedback, awaitingSelfMark]);
 
   if (isFinished) {
     return (
@@ -190,7 +254,7 @@ export function StudySessionOverlay({
     );
   }
 
-  // Concept-note revision item
+  // Concept-note revision item (retrieve-first + teach-back retention)
   if (currentItem.kind === 'note' && currentItem.noteId) {
     const note = data.notes.find((n) => n.id === currentItem.noteId);
     if (!note) {
@@ -202,11 +266,12 @@ export function StudySessionOverlay({
     const href = safeUrl(note.url);
     const stats = getNoteRevisionStats(note.id, data.noteRevisions);
 
-    const finishNote = async (outcome: NoteRevisionOutcome) => {
+    const finishNote = async (outcome: NoteRevisionOutcome, retention?: NoteRetention) => {
       await onRecordNoteRevision({
         sessionId,
         noteId: note.id,
         outcome,
+        retention,
         seconds: secondsOnItem(),
       });
       setItemsDone((prev) => prev + 1);
@@ -225,9 +290,16 @@ export function StudySessionOverlay({
             </span>
             <span>{formatDuration(elapsedSeconds)}</span>
           </div>
-          <Button size="small" onClick={onExit}>
-            Exit
-          </Button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {index > 0 && (
+              <Button size="small" onClick={goBack}>
+                ← Prev
+              </Button>
+            )}
+            <Button size="small" onClick={onExit}>
+              Exit
+            </Button>
+          </div>
         </div>
 
         <div className="session-progress-wrap">
@@ -237,39 +309,71 @@ export function StudySessionOverlay({
         </div>
 
         <article className="box session-card">
-          <p className="helper" style={{ color: 'var(--teal)', fontWeight: 700 }}>
-            Concept note · {shortSubjectName(subject?.name)} · {topic?.name || 'No topic'}
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span className="helper" style={{ color: 'var(--teal)', fontWeight: 700 }}>
+              Concept note · {shortSubjectName(subject?.name)} · {topic?.name || 'No topic'}
+            </span>
+            <span className={`status-badge ${stats.statusClass}`}>{stats.status}</span>
+          </div>
+
           <h2>{note.title}</h2>
+
+          <div className="cue-box">
+            <b style={{ fontSize: '0.88rem' }}>Retrieve first (before opening the note)</b>
+            <span className="helper" style={{ color: 'var(--ink)' }}>
+              {note.keyTrap
+                ? `Key contrast / trap: ${note.keyTrap}`
+                : 'Picture the main idea, how it connects to neighboring topics, and one GATE trap.'}
+            </span>
+            {note.recallSkeleton && (
+              <div>
+                {!skeletonRevealed ? (
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => setSkeletonRevealed(true)}
+                  >
+                    Reveal offline skeleton
+                  </button>
+                ) : (
+                  <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap', fontSize: '0.88rem' }}>
+                    {note.recallSkeleton}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
           <p className="helper">
-            {stats.completeCount} complete revision{stats.completeCount === 1 ? '' : 's'} ·{' '}
-            {stats.incompleteCount} incomplete start{stats.incompleteCount === 1 ? '' : 's'}
+            {stats.completeCount} complete · {stats.incompleteCount} incomplete
           </p>
 
           {href && (
             <div>
-              <a
-                className="btn btn-primary"
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setNoteOpened(true)}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setNoteOpened(true);
+                  openNoteSideWindow(href);
+                }}
               >
-                Open Google Sites note ↗
-              </a>
+                Open Google Sites side-by-side ↗
+              </Button>
             </div>
           )}
 
           <p className="helper">
             {noteOpened || !href
-              ? 'When you return, record whether you finished revising this note.'
-              : 'Opening the link does not mark this revision complete.'}
+              ? 'Could you explain this concept clearly to someone else?'
+              : 'Opening the note never marks it complete.'}
           </p>
 
           <div className="note-revision-actions">
             <Button onClick={() => void finishNote('incomplete')}>Left incomplete</Button>
-            <Button variant="primary" onClick={() => void finishNote('complete')}>
-              Complete revision done
+            <Button onClick={() => void finishNote('complete', 'fuzzy')}>Fuzzy (1d)</Button>
+            <Button onClick={() => void finishNote('complete', 'partial')}>Partial (3d)</Button>
+            <Button variant="primary" onClick={() => void finishNote('complete', 'teach')}>
+              Can teach it
             </Button>
           </div>
 
@@ -314,9 +418,16 @@ export function StudySessionOverlay({
             </span>
             <span>{formatDuration(elapsedSeconds)}</span>
           </div>
-          <Button size="small" onClick={onExit}>
-            Exit
-          </Button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {index > 0 && (
+              <Button size="small" onClick={goBack}>
+                ← Prev
+              </Button>
+            )}
+            <Button size="small" onClick={onExit}>
+              Exit
+            </Button>
+          </div>
         </div>
 
         <div className="session-progress-wrap">
@@ -451,9 +562,16 @@ export function StudySessionOverlay({
           </span>
           <span>{formatDuration(elapsedSeconds)}</span>
         </div>
-        <Button size="small" onClick={onExit}>
-          Exit
-        </Button>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {index > 0 && (
+            <Button size="small" onClick={goBack}>
+              ← Prev
+            </Button>
+          )}
+          <Button size="small" onClick={onExit}>
+            Exit
+          </Button>
+        </div>
       </div>
 
       <div className="session-progress-wrap">
@@ -513,7 +631,9 @@ export function StudySessionOverlay({
             )}
 
             <div className="form-group">
-              <span className="form-label">Confidence</span>
+              <span className="form-label">
+                Confidence <small className="muted">(keys: G / S / D)</small>
+              </span>
               <div className="chip-row">
                 {(['Guess', 'Shaky', 'Solid'] as Confidence[]).map((level) => (
                   <Chip

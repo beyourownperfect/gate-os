@@ -33,6 +33,21 @@ export function TopicsView({
       (!term || t.name.toLowerCase().includes(term)),
   );
 
+  const topicStatuses = filteredTopics.map((topic) =>
+    getTopicStatus(
+      data.questions.filter((q) => q.topicId === topic.id),
+      data.attempts,
+      data.mistakes,
+    ),
+  );
+  const retainedCount = topicStatuses.filter((s) => s.status === 'Retained').length;
+  const practisedCount = topicStatuses.filter(
+    (s) => s.status === 'Practised' || s.status === 'Retained',
+  ).length;
+  const progressPct = filteredTopics.length
+    ? Math.round((practisedCount / filteredTopics.length) * 100)
+    : 0;
+
   return (
     <>
       <div className="page-head">
@@ -48,6 +63,20 @@ export function TopicsView({
         onSelect={onSelectSubject}
         ariaLabel="Filter topics by subject"
       />
+
+      {filteredTopics.length > 0 && (
+        <div className="subject-progress-bar">
+          <span>
+            <b>
+              {practisedCount}/{filteredTopics.length}
+            </b>{' '}
+            practised{retainedCount > 0 ? ` · ${retainedCount} retained` : ''}
+          </span>
+          <div className="progress" aria-label={`${progressPct}% topics practised or retained`}>
+            <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+          </div>
+        </div>
+      )}
 
       <input
         className="field"
