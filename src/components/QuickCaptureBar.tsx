@@ -49,7 +49,9 @@ interface QuickCaptureBarProps {
   defaultSubjectId: string;
   defaultType: QuestionType;
   pastedFiles: File[];
+  pastedUrl?: { url: string; title?: string } | null;
   onClearPastedFiles: () => void;
+  onClearPastedUrl?: () => void;
   onSaveQuestion: (payload: QuickQuestionPayload) => Promise<void>;
   onSaveNote: (payload: QuickNotePayload) => Promise<void>;
   onClose?: () => void;
@@ -61,7 +63,9 @@ export function QuickCaptureBar({
   defaultSubjectId,
   defaultType,
   pastedFiles,
+  pastedUrl,
   onClearPastedFiles,
+  onClearPastedUrl,
   onSaveQuestion,
   onSaveNote,
   onClose,
@@ -94,6 +98,19 @@ export function QuickCaptureBar({
       onClearPastedFiles();
     }
   }, [pastedFiles, onClearPastedFiles]);
+
+  // Sync incoming global pasted/shared URL and auto-switch to Concept note mode.
+  useEffect(() => {
+    if (pastedUrl?.url) {
+      setNoteUrl(pastedUrl.url);
+      if (pastedUrl.title && !noteTitle.trim()) {
+        setNoteTitle(pastedUrl.title);
+      }
+      setMode('note');
+      setExpanded(true);
+      onClearPastedUrl?.();
+    }
+  }, [pastedUrl, noteTitle, onClearPastedUrl]);
 
   useEffect(() => {
     if (expanded && mode === 'note') {
@@ -186,7 +203,7 @@ export function QuickCaptureBar({
         }}
       >
         <span className="helper">
-          Quick capture: <b>Ctrl+V</b> a screenshot or drop it here
+          Quick capture: <b>Ctrl+V</b> a screenshot or link
         </span>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <Button

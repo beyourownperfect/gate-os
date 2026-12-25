@@ -1,1 +1,18 @@
-{"name":"GATE OS","short_name":"GATE OS","start_url":"./","display":"standalone","background_color":"#F6F8F4","theme_color":"#F6F8F4","icons":[]}
+{
+  "name": "GATE OS",
+  "short_name": "GATE OS",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F6F8F4",
+  "theme_color": "#F6F8F4",
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
+  "icons": []
+}

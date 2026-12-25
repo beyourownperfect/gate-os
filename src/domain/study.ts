@@ -557,3 +557,84 @@ export function getCompletedRoundsToday(events: ReviewEvent[], today: string): n
   );
   return Math.min(4, sessionIds.size);
 }
+
+export interface PunchCardDay {
+  day: string;
+  stamped: boolean;
+  isToday: boolean;
+  isFuture: boolean;
+}
+
+/**
+ * Builds a guilt-free exam punch card of up to `maxDays` days (ending on examDate when close,
+ * or showing a rolling window including past stamped days).
+ */
+export function buildExamPunchCard(
+  events: ReviewEvent[],
+  today: string,
+  examDate?: string,
+  maxDays = 42,
+): { days: PunchCardDay[]; stampedCount: number } {
+  const activeDays = new Set(events.map((e) => dayOf(e.completedAt)).filter(Boolean));
+  const daysUntilExam = examDate ? Math.max(0, daysBetween(today, examDate)) : 0;
+  const futureCount = Math.min(Math.max(0, daysUntilExam), Math.max(0, maxDays - 7));
+  const pastCount = maxDays - 1 - futureCount;
+
+  const days: PunchCardDay[] = [];
+  for (let offset = -pastCount; offset <= futureCount; offset += 1) {
+    const day = addDays(today, offset);
+    days.push({
+      day,
+      stamped: activeDays.has(day),
+      isToday: offset === 0,
+      isFuture: offset > 0,
+    });
+  }
+
+  return {
+    days,
+    stampedCount: days.filter((d) => d.stamped).length,
+  };
+}
+
+export function getTomorrowPreview(args: {
+  questions: Question[];
+  notes: Note[];
+  noteRevisions: NoteRevision[];
+  mistakes: Mistake[];
+  cards: RecallCard[];
+  subjects: Array<{ id: string; name: string }>;
+  today: string;
+}): { count: number; subjectIds: string[] } {
+  const tomorrow = addDays(args.today, 1);
+  const qById = new Map(args.questions.map((q) => [q.id, q]));
+  const subjectIds = new Set<string>();
+  let count = 0;
+
+  for (const m of args.mistakes) {
+    if (!m.clearedAt && dayOf(m.dueAt) <= tomorrow) {
+      count += 1;
+      const q = qById.get(m.questionId);
+      if (q) subjectIds.add(q.subjectId);
+    }
+  }
+  for (const q of args.questions) {
+    if (q.nextReviewAt && dayOf(q.nextReviewAt) === tomorrow) {
+      count += 1;
+      subjectIds.add(q.subjectId);
+    }
+  }
+  for (const n of args.notes) {
+    const stats = getNoteRevisionStats(n.id, args.noteRevisions);
+    if (stats.nextDueAt && dayOf(stats.nextDueAt) === tomorrow) {
+      count += 1;
+    }
+  }
+  for (const c of args.cards) {
+    if (dayOf(c.dueAt) === tomorrow) {
+      count += 1;
+    }
+  }
+
+  return { count, subjectIds: [...subjectIds] };
+}

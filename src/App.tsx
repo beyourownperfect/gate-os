@@ -143,7 +143,22 @@ export default function App() {
 
   // Global Quick Capture paste queue
   const [pastedQuickFiles, setPastedQuickFiles] = useState<File[]>([]);
+  const [pastedQuickUrl, setPastedQuickUrl] = useState<{ url: string; title?: string } | null>(null);
   const clearPastedQuickFiles = useCallback(() => setPastedQuickFiles([]), []);
+  const clearPastedQuickUrl = useCallback(() => setPastedQuickUrl(null), []);
+
+  // Read Android PWA GET share_target query parameters once on launch.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const sharedUrl = params.get('share_url') || params.get('share_text') || '';
+    const sharedTitle = params.get('share_title') || '';
+    const match = sharedUrl.match(/https?:\/\/\S+/i);
+    if (match) {
+      setPastedQuickUrl({ url: match[0], title: sharedTitle || undefined });
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
 
   const showToast = useCallback(
     (message: string, opts?: { actionLabel?: string; onAction?: () => void; duration?: number }) => {
@@ -752,6 +767,12 @@ export default function App() {
     setData(updatedData);
 
     // Tactile progress pulse when a topic levels up!
+    let changeLabel: string | undefined;
+    if (clearedMistake) {
+      changeLabel = `${questionDisplayLabel(question)}: Mistake cleared!`;
+    } else if (mistakeId && correct) {
+      changeLabel = `${questionDisplayLabel(question)}: Retry logged`;
+    }
     if (question.topicId && prevTopicStatus) {
       const nextStatus = getTopicStatus(
         updatedData.questions.filter((q) => q.topicId === question.topicId),
@@ -760,7 +781,10 @@ export default function App() {
       ).status;
       if (nextStatus !== prevTopicStatus) {
         const t = updatedData.topics.find((item) => item.id === question.topicId);
-        if (t) showToast(`${t.name} → ${nextStatus}`);
+        if (t) {
+          showToast(`${t.name} → ${nextStatus}`);
+          changeLabel = `${t.name}: ${prevTopicStatus} → ${nextStatus}`;
+        }
       }
     }
 
@@ -769,6 +793,7 @@ export default function App() {
       mistakeId: outMistakeId,
       topicId: question.topicId,
       reason: schedule.reason,
+      changeLabel,
     };
   };
 
@@ -950,6 +975,12 @@ export default function App() {
       if (files.length > 0) {
         event.preventDefault();
         setPastedQuickFiles(files);
+        return;
+      }
+      const text = event.clipboardData?.getData('text/plain')?.trim() ?? '';
+      if (/^https?:\/\/\S+$/i.test(text)) {
+        event.preventDefault();
+        setPastedQuickUrl({ url: text });
       }
     };
 
@@ -1189,7 +1220,9 @@ export default function App() {
               defaultSubjectId={getMainSettings().lastSubjectId || data.subjects[0]?.id || ''}
               defaultType={getMainSettings().lastType || 'MCQ'}
               pastedFiles={pastedQuickFiles}
+              pastedUrl={pastedQuickUrl}
               onClearPastedFiles={clearPastedQuickFiles}
+              onClearPastedUrl={clearPastedQuickUrl}
               onSaveQuestion={handleQuickSaveQuestion}
               onSaveNote={handleQuickSaveNote}
             />
@@ -1253,6 +1286,39 @@ export default function App() {
             });
             await refresh();
             showToast('Traversal questions updated');
+          }}
+          hasMoreWaiting={
+            buildQueue({
+              minutes: 0,
+              questions: data.questions,
+              attempts: data.attempts,
+              cards: data.cards,
+              mistakes: data.mistakes,
+              notes: data.notes,
+              noteRevisions: data.noteRevisions,
+              events: data.events,
+              today: todayKey(),
+              examDate: getMainSettings().examDate,
+            }).length > 0
+          }
+          onDoOneMore={() => {
+            const remaining = buildQueue({
+              minutes: 0,
+              questions: data.questions,
+              attempts: data.attempts,
+              cards: data.cards,
+              mistakes: data.mistakes,
+              notes: data.notes,
+              noteRevisions: data.noteRevisions,
+              events: data.events,
+              today: todayKey(),
+              examDate: getMainSettings().examDate,
+            });
+            if (remaining.length > 0) {
+              setActiveSession({ id: createId(), queue: [remaining[0]] });
+            } else {
+              setActiveSession(null);
+            }
           }}
           onExit={() => {
             setActiveSession(null);

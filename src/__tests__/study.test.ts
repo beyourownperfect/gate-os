@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildExamPunchCard,
   buildQueue,
   dueDate,
   getNoteRevisionStats,
+  getTomorrowPreview,
   getTopicStatus,
   isCorrect,
   isNoteDueForRevision,
@@ -232,5 +234,54 @@ describe('concept-note revisions and queue', () => {
     expect(safeUrl('https://sites.google.com/view/test')).toBe('https://sites.google.com/view/test');
     expect(safeUrl('javascript:alert(1)')).toBeNull();
     expect(safeUrl('not a url')).toBeNull();
+  });
+
+  it('builds a 42-day exam punch card and tomorrow preview', () => {
+    const card = buildExamPunchCard(
+      [
+        {
+          id: 'e1',
+          type: 'question',
+          completedAt: '2026-12-26T09:00:00Z',
+          createdAt: ts,
+          updatedAt: ts,
+        },
+        {
+          id: 'e2',
+          type: 'note',
+          completedAt: '2026-12-25T09:00:00Z',
+          createdAt: ts,
+          updatedAt: ts,
+        },
+      ],
+      '2026-12-26',
+      '2027-02-06',
+      42,
+    );
+    expect(card.days).toHaveLength(42);
+    expect(card.stampedCount).toBe(2);
+    expect(card.days.find((d) => d.isToday)?.stamped).toBe(true);
+
+    const tomorrow = getTomorrowPreview({
+      questions: [
+        {
+          id: 'q1',
+          subjectId: 's1',
+          topicId: null,
+          type: 'MCQ',
+          nextReviewAt: '2026-12-27T12:00:00Z',
+          createdAt: ts,
+          updatedAt: ts,
+        },
+      ],
+      notes: [],
+      noteRevisions: [],
+      mistakes: [],
+      cards: [],
+      subjects: [{ id: 's1', name: 'OS' }],
+      today: '2026-12-26',
+    });
+    expect(tomorrow.count).toBe(1);
+    expect(tomorrow.subjectIds).toEqual(['s1']);
   });
 });

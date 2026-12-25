@@ -857,6 +857,105 @@
   margin: 0;
 }
 
+/* Live first card on Today */
+.live-first-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--yellow-soft);
+  border: var(--border-ink);
+  border-radius: var(--radius-box);
+  padding: 16px;
+}
+
+.live-first-main {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+
+/* 42-day Exam Punch Card */
+.punch-card {
+  display: grid;
+  gap: 10px;
+}
+
+.punch-grid {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.punch-cell {
+  aspect-ratio: 1;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--paper);
+}
+
+.punch-cell.future {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.55;
+}
+
+.punch-cell.today {
+  border: 2px solid var(--ink);
+  background: var(--yellow-soft);
+}
+
+.punch-cell.stamped {
+  background: var(--teal);
+  border-color: var(--teal);
+  animation: ink-stamp 0.35s ease-out;
+}
+
+/* Change receipt & ink-stamp animation */
+.receipt-list {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--border-dash);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 0.88rem;
+}
+
+.receipt-item {
+  animation: ink-stamp 0.32s ease-out;
+}
+
+.tomorrow-hook {
+  font-size: 0.88rem;
+  color: var(--teal);
+  font-weight: 700;
+  margin: 0;
+}
+
+@keyframes ink-stamp {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .punch-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
 .quick-capture-open {
   display: grid;
   gap: 12px;

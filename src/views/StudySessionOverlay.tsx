@@ -13,10 +13,12 @@ import { MISTAKE_CAUSES } from '../types/models';
 import { shortSubjectName } from '../domain/subjects';
 import {
   getNoteRevisionStats,
+  getTomorrowPreview,
   isCorrect,
   openNoteSideWindow,
   questionDisplayLabel,
   safeUrl,
+  todayKey,
 } from '../domain/study';
 import { useObjectUrl } from '../hooks/useObjectUrl';
 import { Button } from '../components/ui/Button';
@@ -42,7 +44,13 @@ interface StudySessionOverlayProps {
     confidence: Confidence;
     seconds: number;
     cause?: MistakeCause;
-  }) => Promise<{ clearedMistake: boolean; mistakeId?: string; topicId: string | null; reason: string }>;
+  }) => Promise<{
+    clearedMistake: boolean;
+    mistakeId?: string;
+    topicId: string | null;
+    reason: string;
+    changeLabel?: string;
+  }>;
   onUpdateMistakeAfterMiss: (args: {
     questionId: string;
     mistakeId?: string;
@@ -63,6 +71,8 @@ interface StudySessionOverlayProps {
     seconds: number;
   }) => Promise<void>;
   onUpdateNoteQuestions: (noteId: string, recallQuestions: RecallQuestion[]) => Promise<void>;
+  onDoOneMore?: () => void;
+  hasMoreWaiting?: boolean;
   onExit: () => void;
 }
 
@@ -75,6 +85,8 @@ export function StudySessionOverlay({
   onRecordCardReview,
   onRecordNoteRevision,
   onUpdateNoteQuestions,
+  onDoOneMore,
+  hasMoreWaiting = false,
   onExit,
 }: StudySessionOverlayProps) {
   const [index, setIndex] = useState(0);
@@ -112,6 +124,7 @@ export function StudySessionOverlay({
   const [itemsDone, setItemsDone] = useState(0);
   const [mistakesCleared, setMistakesCleared] = useState(0);
   const [topicsImproved, setTopicsImproved] = useState<Set<string>>(new Set());
+  const [changes, setChanges] = useState<string[]>([]);
 
   const currentItem = queue[index];
   const isFinished = !currentItem;
@@ -210,6 +223,20 @@ export function StudySessionOverlay({
   }, [currentItem, data.questions, feedback, awaitingSelfMark]);
 
   if (isFinished) {
+    const tomorrow = getTomorrowPreview({
+      questions: data.questions,
+      notes: data.notes,
+      noteRevisions: data.noteRevisions,
+      mistakes: data.mistakes,
+      cards: data.cards,
+      subjects: data.subjects,
+      today: todayKey(),
+    });
+    const tomorrowSubjects = tomorrow.subjectIds
+      .map((id) => shortSubjectName(data.subjects.find((s) => s.id === id)?.name))
+      .filter(Boolean)
+      .slice(0, 3);
+
     return (
       <div className="session-overlay" role="dialog" aria-modal="true" aria-label="Session complete">
         <div className="session-progress-wrap">
@@ -235,8 +262,31 @@ export function StudySessionOverlay({
             </div>
           </div>
 
+          {changes.length > 0 && (
+            <div className="receipt-list" aria-label="What changed">
+              <b style={{ fontSize: '0.82rem', color: 'var(--ink-soft)' }}>Change receipt</b>
+              {changes.map((entry, idx) => (
+                <span key={`${entry}-${idx}`} className="receipt-item">
+                  • {entry}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {tomorrow.count > 0 && (
+            <p className="tomorrow-hook">
+              Tomorrow: {tomorrow.count} item{tomorrow.count === 1 ? '' : 's'} waiting
+              {tomorrowSubjects.length ? ` (${tomorrowSubjects.join(', ')})` : ''}
+            </p>
+          )}
+
           <div className="session-actions">
-            <Button variant="primary" onClick={onExit}>
+            {hasMoreWaiting && onDoOneMore ? (
+              <Button variant="primary" onClick={onDoOneMore}>
+                Do 1 more →
+              </Button>
+            ) : null}
+            <Button variant={hasMoreWaiting && onDoOneMore ? 'secondary' : 'primary'} onClick={onExit}>
               Done
             </Button>
           </div>
@@ -360,6 +410,15 @@ export function StudySessionOverlay({
         seconds: secondsOnItem(),
       });
       setItemsDone((prev) => prev + 1);
+      const outcomeLabel =
+        outcome === 'incomplete'
+          ? 'Incomplete (1d)'
+          : retention === 'teach'
+            ? 'Teach-ready'
+            : retention === 'fuzzy'
+              ? 'Fuzzy (1d)'
+              : 'Partial (3d)';
+      setChanges((prev) => [...prev, `Note: ${note.title} → ${outcomeLabel}`]);
       if (outcome === 'complete' && note.topicId) {
         setTopicsImproved((prev) => new Set(prev).add(note.topicId!));
       }
@@ -728,6 +787,9 @@ export function StudySessionOverlay({
       cause: chosenCause,
     });
     setItemsDone((prev) => prev + 1);
+    if (result.changeLabel) {
+      setChanges((prev) => [...prev, result.changeLabel!]);
+    }
     if (result.clearedMistake) {
       setMistakesCleared((prev) => prev + 1);
     }

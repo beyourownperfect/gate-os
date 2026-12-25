@@ -2,6 +2,7 @@ import type { AppData, QueueItem } from '../types/models';
 import { DEFAULT_EXAM_DATE } from '../types/models';
 import { shortSubjectName } from '../domain/subjects';
 import {
+  buildExamPunchCard,
   buildQueue,
   dayOf,
   daysBetween,
@@ -92,6 +93,8 @@ export function TodayView({
     .filter((item): item is NonNullable<typeof item> => item !== null);
 
   const upNext = fullQueue.slice(0, 5);
+  const firstItem = fullQueue[0] ?? null;
+  const punchCard = buildExamPunchCard(data.events, today, examDate, 42);
 
   const renderItemMeta = (item: QueueItem): { title: string; badge: string; badgeClass: string; sub: string } => {
     if (item.kind === 'note' && item.noteId) {
@@ -147,6 +150,33 @@ export function TodayView({
           Start review ({fullQueue.length})
         </Button>
       </div>
+
+      {firstItem && (() => {
+        const info = renderItemMeta(firstItem);
+        const cta =
+          firstItem.kind === 'note'
+            ? 'Revise now'
+            : firstItem.kind === 'card'
+              ? 'Flip card'
+              : 'Solve now';
+        return (
+          <div className="live-first-card">
+            <div className="live-first-main">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span className={`status-badge ${info.badgeClass}`}>{info.badge}</span>
+                <span className="helper" style={{ fontWeight: 700, color: 'var(--ink)' }}>
+                  Next 1-minute win
+                </span>
+              </div>
+              <b style={{ fontSize: '1.04rem' }}>{info.title}</b>
+              <span className="helper">{info.sub}</span>
+            </div>
+            <Button variant="primary" onClick={() => onStartSingleItem(firstItem)}>
+              {cta} →
+            </Button>
+          </div>
+        );
+      })()}
 
       <div className="dash-tile-grid" role="group" aria-label="Quick review queues">
         <button
@@ -257,6 +287,31 @@ export function TodayView({
           )}
         </section>
       </div>
+
+      <section className="panel punch-card">
+        <div className="page-head">
+          <h2>Exam punch card</h2>
+          <span className="helper">
+            {punchCard.stampedCount} active day{punchCard.stampedCount === 1 ? '' : 's'} stamped · no guilt streaks
+          </span>
+        </div>
+        <div className="punch-grid" aria-label="42-day exam punch card">
+          {punchCard.days.map((d) => (
+            <span
+              key={d.day}
+              title={d.day}
+              className={[
+                'punch-cell',
+                d.stamped ? 'stamped' : '',
+                d.isToday ? 'today' : '',
+                d.isFuture ? 'future' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            />
+          ))}
+        </div>
+      </section>
     </section>
   );
 }
