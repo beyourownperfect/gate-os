@@ -5,7 +5,7 @@ You explain an idea out loud, compare it with your note, solve the past question
 
 ## How it works
 
-1. **A topic is a file.** Each session is one `topic.json`, drawings included, in `public/topics/<name>/`. The app only plays it.
+1. **A topic is a file.** Each session is one `topic.json` with its pictures, in `public/topics/<name>/`. The app only plays it.
 2. **Every answer goes into one log.** Entries are only ever added. Gaps, progress and "seen before" are worked out from the log, never stored.
 3. **Rules are kept away from screens.** `src/domain/` has no screen code, so each rule can be read and tested on its own.
 4. **There is no server and no AI in the app.** Everything is kept in the browser, and one backup file holds it all. If you connect it, the log also syncs between your devices through a private repository in your own GitHub.

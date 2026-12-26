@@ -1,7 +1,8 @@
 // A past GATE question: answer it, say how sure you are, then see the solution.
 import { NumberAnswer } from '../../components/NumberAnswer';
-import { Ask, NoteBody } from '../../components/NoteBody';
+import { NoteBody } from '../../components/NoteBody';
 import { Pictures } from '../../components/pictures/Pictures';
+import { pictureUrl } from '../../data/topics';
 import { grade } from '../../domain/log';
 import { TESTS } from '../../domain/marks';
 import { answerText, asList, LETTERS, type PastQuestionStep, type SayStep } from '../../domain/topic';
@@ -12,16 +13,24 @@ import { WhyMissed } from './WhyMissed';
 
 const same = (a: number[], b: number[]) => [...a].sort().join() === [...b].sort().join();
 
-// The question in Claude's words, with a link to the original.
-export const QuestionFace = ({ step: s }: { step: PastQuestionStep }) => (
-  <div className="ask">
-    <Ask lines={s.ask} />
-    <p className="soft">The question is in Claude's words. <a href={s.url} target="_blank" rel="noopener">The original is on GATE Overflow.</a></p>
-  </div>
-);
+// The question as a picture, as text, or both. On a phone the text takes over, because the picture is too small there.
+export function QuestionFace({ topicId, step: s }: { topicId: string; step: PastQuestionStep }) {
+  const options = s.opts ? `, with options ${s.opts.map((o, i) => `${LETTERS[i]}: ${o}`).join('; ')}` : '';
+  return (
+    <>
+      {s.img && <img className={`question ${s.ask ? 'wide-only' : ''}`} src={pictureUrl(topicId, s.img)} alt={`${s.q}. ${(s.ask ?? []).flat().join(' ')}${options}`} />}
+      {s.ask && (
+        <div className={`ask ${s.img ? 'narrow-only' : ''}`}>
+          {s.ask.map((t, i) => (Array.isArray(t) ? <p key={i} className="code">{t[0]}</p> : <p key={i}>{t}</p>))}
+          <p className="soft">The question is in Claude's words. <a href={s.url} target="_blank" rel="noopener">The original is on GATE Overflow.</a></p>
+        </div>
+      )}
+    </>
+  );
+}
 
 // "I haven't learned this yet": the ideas behind the question, one at a time, each explained back out loud.
-function LearnIdeas({ ideas, draft, setDraft }: { ideas: SayStep[] } & Pick<StepProps<PastQuestionStep>, 'draft' | 'setDraft'>) {
+function LearnIdeas({ topicId, ideas, draft, setDraft }: { topicId: string; ideas: SayStep[] } & Pick<StepProps<PastQuestionStep>, 'draft' | 'setDraft'>) {
   const at = draft.idea!, idea = ideas[at];
   const done = () => setDraft(at + 1 < ideas.length ? { idea: at + 1, closed: false } : { idea: undefined, closed: false, helped: true });
   return (
@@ -36,7 +45,7 @@ function LearnIdeas({ ideas, draft, setDraft }: { ideas: SayStep[] } & Pick<Step
       ) : (
         <>
           <Pictures step={idea} />
-          <div className="note" data-marks={idea.id}><NoteBody step={idea} /></div>
+          <div className="note" data-marks={idea.id}><NoteBody topic={topicId} step={idea} /></div>
           <button className="btn go" onClick={() => setDraft({ closed: true })}>Close it and let me explain</button>
         </>
       )}
@@ -46,10 +55,10 @@ function LearnIdeas({ ideas, draft, setDraft }: { ideas: SayStep[] } & Pick<Step
 
 interface Props extends StepProps<PastQuestionStep> { notLearned: () => Promise<boolean> }
 
-export function QuestionSession({ step: s, topic, draft, setDraft, answer, next, notLearned }: Props) {
+export function QuestionSession({ step: s, topicId, topic, draft, setDraft, answer, next, notLearned }: Props) {
   const ideas = topic.steps.filter((x) => s.needs.includes(x.id));
   const toLearn = ideas.filter((x): x is SayStep => x.k === 'say');
-  if (draft.idea !== undefined && toLearn[draft.idea]) return <LearnIdeas ideas={toLearn} draft={draft} setDraft={setDraft} />;
+  if (draft.idea !== undefined && toLearn[draft.idea]) return <LearnIdeas topicId={topicId} ideas={toLearn} draft={draft} setDraft={setDraft} />;
 
   const several = Array.isArray(s.a), key = asList(s.a), picked = draft.picked ?? [];
   const hasAnswer = s.opts ? picked.length > 0 : draft.value !== undefined;
@@ -72,7 +81,7 @@ export function QuestionSession({ step: s, topic, draft, setDraft, answer, next,
     <>
       <span className="kind">{draft.helped ? 'The same question again, now with the ideas behind it' : 'Past question'}</span>
       <h1 className="ref">{s.q}</h1>
-      <QuestionFace step={s} />
+      <QuestionFace topicId={topicId} step={s} />
       {s.opts ? (
         <>
           {several && !answered && <p><strong>One or more options are correct. Pick all of them.</strong></p>}

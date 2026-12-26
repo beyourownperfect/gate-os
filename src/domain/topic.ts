@@ -3,9 +3,6 @@
 
 export type OneOrMany<T> = T | T[];
 
-// A question in Claude's words. A list holds a block of code.
-export type QuestionText = Array<string | [string]>;
-
 export interface Figure { svg: string; cap?: string }
 
 // A film: values that move between boxes, one frame at a time.
@@ -77,6 +74,8 @@ export interface SayStep extends StepBase {
   k: 'say';
   pts: string[];
   text: string[];
+  img: string[];
+  cap?: Record<string, string>;
   code?: string;
   tag: 'yours' | 'drafted' | 'part';
   fix?: OneOrMany<string> | null;
@@ -85,7 +84,8 @@ export interface SayStep extends StepBase {
 // A small question from the person's own notes, with a number as the answer.
 export interface NumStep extends StepBase {
   k: 'num';
-  ask: QuestionText;
+  img: string;
+  wimg: string;
   ans: number;
   work: string[];
   needs: string[];
@@ -96,7 +96,8 @@ export interface Variation { q: string; opts?: string[]; a?: number; ans?: numbe
 // A past GATE question.
 export interface PastQuestionStep extends StepBase {
   k: 'pyq';
-  ask: QuestionText;
+  img?: string | null;
+  ask?: Array<string | [string]>; // the question as text; a list holds one line of code
   opts?: string[];
   a?: OneOrMany<number>;
   ans?: number;
@@ -133,7 +134,7 @@ export interface Topic {
     counts: Array<[string, number, number]>;
     kept: Array<[string, string]>;
     archiveNote: string;
-    archive: Array<{ q: string; why: string; fig?: Figure[]; text: string[] }>;
+    archive: Array<{ q: string; why: string; img: string[]; text: string[] }>;
     more: ShortAnswer[];
   };
   steps: Step[];

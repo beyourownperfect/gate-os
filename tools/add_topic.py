@@ -28,10 +28,13 @@ def main():
     if lost:
         raise SystemExit(f'Stopped. These steps were removed or renamed, and their saved answers would be lost: {sorted(lost)}')
 
+    # Copy the topic and only the pictures that it uses.
     target = os.path.join(PUBLIC, 'topics', name)
     shutil.rmtree(target, ignore_errors=True)
-    os.makedirs(target)
+    os.makedirs(os.path.join(target, 'img'))
     shutil.copyfile(os.path.join(args.folder, 'topic.json'), os.path.join(target, 'topic.json'))
+    for n in set(check_topics.pictures(topic)):
+        shutil.copyfile(os.path.join(args.folder, 'img', f'{n}.png'), os.path.join(target, 'img', f'{n}.png'))
 
     old = next((t for t in index if t['id'] == name), None)
     if not old and not args.lines:

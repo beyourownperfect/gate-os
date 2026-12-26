@@ -94,7 +94,7 @@ export function SessionView({ topicId, topic, wanted }: Props) {
     goTo(nextStep(steps, state.results, at, place.gapsOnly), place.gapsOnly);
   };
 
-  const shared = { topic, state, draft, setDraft, answer, next: () => void next() };
+  const shared = { topicId, topic, state, draft, setDraft, answer, next: () => void next() };
   const open = steps.filter((s) => state.results[s.id] !== 'ok');
   return (
     <div className="session">

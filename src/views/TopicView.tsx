@@ -11,7 +11,7 @@ export function TopicView({ id, tab = 'session', step }: { id: string; tab?: str
   const [topic, setTopic] = useState<Topic | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    loadTopic(id).then((t) => { setTopic(t); keepForOffline(id); }).catch(() => setFailed(true));
+    loadTopic(id).then((t) => { setTopic(t); keepForOffline(id, t); }).catch(() => setFailed(true));
   }, [id]);
 
   if (failed) return <main className="page"><h1>This topic did not load</h1><p>Check your connection and reload the page. Your answers are safe.</p><a href="#/">Back to the roadmap</a></main>;

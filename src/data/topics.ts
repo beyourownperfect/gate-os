@@ -23,9 +23,17 @@ function once<T>(path: string): Promise<T> {
 export const loadTopicList = () => once<TopicEntry[]>('topics/index.json');
 export const loadTopic = (id: string) => once<Topic>(`topics/${id}/topic.json`);
 export const loadCoverage = () => once<Coverage>('coverage.json');
+export const pictureUrl = (topic: string, name: string) => `topics/${topic}/img/${name}.png`;
 
-// Fetch a topic once more after the offline worker is ready, so that it also opens without internet. See public/sw.js.
-export function keepForOffline(id: string): void {
+function pictureNames(t: Topic): string[] {
+  const names = t.steps.flatMap((s) => (s.k === 'say' ? s.img : s.k === 'num' ? [s.img, s.wimg] : s.img ? [s.img] : []));
+  return [...new Set([...names, ...(t.matters?.archive ?? []).flatMap((a) => a.img)])];
+}
+
+// Fetch every picture of a topic once, so that the topic also works without internet. See public/sw.js.
+export function keepForOffline(id: string, topic: Topic): void {
   if (!('serviceWorker' in navigator)) return;
-  void navigator.serviceWorker.ready.then(() => fetch(`topics/${id}/topic.json`)).catch(() => undefined);
+  void navigator.serviceWorker.ready.then(async () => {
+    for (const name of pictureNames(topic)) await fetch(pictureUrl(id, name)).catch(() => undefined);
+  }).catch(() => undefined);
 }
