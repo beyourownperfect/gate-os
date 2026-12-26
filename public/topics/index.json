@@ -83,5 +83,19 @@
   "change": "New topic: 1NF to BCNF. 13 past questions in full, 4 short answers.",
   "explain": 16,
   "solve": 13
+ },
+ {
+  "id": "decomposition",
+  "name": "Decomposition",
+  "subject": "Databases",
+  "lines": [
+   "Normal forms"
+  ],
+  "version": 1,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "New topic: lossless join, chase test, dependency preservation, 3NF and BCNF. 10 past questions in full, 6 short answers.",
+  "explain": 17,
+  "solve": 10
  }
 ]
