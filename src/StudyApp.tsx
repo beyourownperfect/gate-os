@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import './styles/study.css';
+import { FairyLights } from './fun/FairyLights';
+import { HeaderSwitches } from './fun/HeaderSwitches';
+import { play, soundFor, soundIsOn, turnSound } from './fun/sounds';
 import { useRoute } from './useRoute';
 import { StudyProvider, useStudyData } from './useStudy';
 import { BackupView } from './views/BackupView';
@@ -25,6 +28,29 @@ function useTheme() {
   return { theme, toggle };
 }
 
+// Fairy lights and sounds are on until you switch them off. The choice is remembered.
+function useFun() {
+  const [lights, setLights] = useState(() => { try { return localStorage.getItem('gateos-lights') !== 'off'; } catch { return true; } });
+  const [sound, setSound] = useState(soundIsOn);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const name = soundFor(e.target as Element);
+      if (name) play(name);
+    };
+    // Before the click changes the page, because the pressed button may be gone afterwards.
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+  const toggleLights = () => {
+    play('switch');
+    if (!lights) [0, 2, 4, 5].forEach((note, i) => play('glass', note, 0.12 + i * 0.09));
+    setLights(!lights);
+    try { localStorage.setItem('gateos-lights', lights ? 'off' : 'on'); } catch { /* the choice lasts for this visit */ }
+  };
+  const toggleSound = () => { turnSound(!sound); setSound(!sound); play('switch'); };
+  return { lights, toggleLights, sound, toggleSound };
+}
+
 function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
   if (page === 'topic' && id) return <TopicView key={id} id={id} tab={tab} step={step} />;
   if (page === 'gaps') return <GapsView />;
@@ -36,7 +62,7 @@ function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
 }
 
 export default function StudyApp() {
-  const route = useRoute(), { theme, toggle } = useTheme();
+  const route = useRoute(), { theme, toggle } = useTheme(), fun = useFun();
   const { study, error, clearError } = useStudyData();
   const page = route[0] ?? '';
   useEffect(() => { if (page !== 'topic') window.scrollTo(0, 0); }, [page]);
@@ -47,8 +73,10 @@ export default function StudyApp() {
         <nav aria-label="Main">
           {PAGES.map(([key, name]) => <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>{name}</a>)}
         </nav>
-        <button className="theme" onClick={toggle}>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+        <HeaderSwitches lights={fun.lights} onLights={fun.toggleLights} sound={fun.sound} onSound={fun.toggleSound}
+          dark={theme === 'dark'} onTheme={() => { play('switch'); toggle(); }} />
       </header>
+      {fun.lights && <FairyLights />}
       {error && <div className="alert" role="alert"><p>{error}</p><button className="btn small" onClick={clearError}>Close</button></div>}
       {study ? <StudyProvider value={study}><Screen route={route} /></StudyProvider> : <main className="page"><p>Loading…</p></main>}
     </>

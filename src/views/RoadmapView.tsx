@@ -96,7 +96,7 @@ function PaperView({ coverage }: { coverage: Coverage }) {
       </section>
       <div className="paper-body">
         <div>
-          <div className="keys">{KEYS.map(([style, name]) => <span key={style}><i className={style} />{name}</span>)}</div>
+          <div className="tile-keys">{KEYS.map(([style, name]) => <span key={style}><i className={style} />{name}</span>)}</div>
           <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...{ paper, here, topics, trying, picked }} onPick={setPicked} />
           <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...{ paper, here, topics, trying, picked }} onPick={setPicked} />
         </div>

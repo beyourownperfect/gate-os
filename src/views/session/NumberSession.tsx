@@ -3,6 +3,7 @@ import { NumberAnswer } from '../../components/NumberAnswer';
 import { Paragraphs } from '../../components/NoteBody';
 import { pictureUrl } from '../../data/topics';
 import type { NumStep } from '../../domain/topic';
+import { play } from '../../fun/sounds';
 import type { StepProps } from './types';
 import { WhyMissed } from './WhyMissed';
 
@@ -15,7 +16,10 @@ export function NumberSession({ step: s, topicId, topic, draft, setDraft, answer
       <img className="question own" src={pictureUrl(topicId, s.img)} alt={`Question from your notes. ${s.q}`} />
       {draft.value === undefined ? (
         <NumberAnswer main onAnswer={async (n) => {
-          if (await answer({ answer: n, right: n === s.ans, sure: null, helped: false })) setDraft({ value: n });
+          if (await answer({ answer: n, right: n === s.ans, sure: null, helped: false })) {
+            play(n === s.ans ? 'right' : 'wrong');
+            setDraft({ value: n });
+          }
         }} />
       ) : (
         <>

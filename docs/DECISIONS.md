@@ -19,3 +19,4 @@ One line on what, one on why. Newest last.
 15. **The browser paints the highlights** (CSS Custom Highlight API). The app adds nothing to the page that React made, so the two can't get in each other's way.
 16. **The first screen is a real GATE paper** (chosen by Sandeep, 26 December 2026). It has no day-by-day route, so a missed day breaks nothing. Bigger names carry more marks.
 17. **A question on it is covered only if its topic's sessions are finished and that very question is in them.** A topic that still needs a second session can't look complete. Ticking a topic is a preview and is never saved.
+18. **Sounds are made in the browser,** in `src/fun/sounds.ts`, from noise and short tones. No sound files and no library, and they work offline. A miss gets a soft thud, not a buzzer. Sounds and fairy lights each have a switch in the header.

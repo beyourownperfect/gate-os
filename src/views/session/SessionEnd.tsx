@@ -1,9 +1,12 @@
+import { useEffect } from 'react';
+import { play } from '../../fun/sounds';
 import type { Counts, Result } from '../../domain/log';
 import type { Step } from '../../domain/topic';
 
 interface Props { counts: Counts; open: Step[]; results: Record<string, Result>; onGaps: () => void; onRestart: () => void }
 
 export function SessionEnd({ counts: c, open, results, onGaps, onRestart }: Props) {
+  useEffect(() => play('bell'), []);
   const untried = open.filter((s) => !results[s.id]).length;
   return (
     <>

@@ -73,7 +73,23 @@ header nav { flex: 1; }
 header nav a, .topic-bar nav a { text-decoration: none; padding: 9px 14px; min-height: 44px; border-radius: 22px; color: inherit; }
 header nav a:hover { background: #34375f; }
 header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600; }
-.theme { border: 1px solid var(--navy-line); background: none; color: #fff; border-radius: 22px; min-height: 44px; padding: 6px 16px; }
+/* The three switches: fairy lights, sounds, light or dark. */
+.switches { display: flex; gap: 6px; }
+.switches button { width: 44px; height: 44px; padding: 0; border: 1px solid var(--navy-line); border-radius: 50%; background: none; color: #fff; display: grid; place-items: center; }
+.switches button:hover { background: #34375f; }
+.switches button[aria-pressed='true'] { color: var(--sun); border-color: var(--sun); }
+.switches svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+/* Fairy lights hang under the menu, on the same night sky. */
+.fairy { height: 48px; background: var(--navy); overflow: hidden; display: flex; justify-content: center; }
+.bulb { flex: 0 0 56px; height: 48px; display: grid; justify-items: center; align-content: start; cursor: pointer; transform-origin: 50% 0; }
+.bulb svg { fill: none; stroke: #5d6296; stroke-width: 2; }
+.bulb i { width: 6px; height: calc(4px + var(--drop)); margin-top: -4px; background: #5d6296; }
+.bulb b { width: 13px; height: 17px; border-radius: 45% 45% 50% 50%; background: var(--glow); box-shadow: 0 0 14px 3px var(--glow); animation: light-up .4s ease-out backwards, twinkle 3.2s ease-in-out var(--wait) infinite; }
+.bulb:hover { animation: swing .7s ease-in-out; }
+.bulb.out b { background: #3c4070; box-shadow: none; animation: none; }
+@keyframes light-up { from { background: #3c4070; box-shadow: none; } }
+@keyframes twinkle { 50% { opacity: .55; } }
+@keyframes swing { 25% { transform: rotate(9deg); } 60% { transform: rotate(-6deg); } }
 .topic-bar { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 8px 28px; background: var(--mist); }
 .topic-bar strong { font-size: 18px; }
 .topic-bar nav a[aria-current] { background: var(--navy); color: #fff; font-weight: 600; }
@@ -103,9 +119,9 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .paper-body { max-width: 1256px; margin: 0 auto; padding: 26px 28px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px 36px; align-items: start; }
 .paper-body > div { display: flex; flex-direction: column; gap: 18px; }
 .paper-body h2 { font-size: 18px; }
-.keys { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
-.keys span { display: inline-flex; align-items: center; gap: 7px; }
-.keys i { width: 18px; height: 18px; border-radius: 4px; }
+.tile-keys { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+.tile-keys span { display: inline-flex; align-items: center; gap: 7px; }
+.tile-keys i { width: 18px; height: 18px; border-radius: 4px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
 .tiles :is(button, div) { min-height: 44px; padding: 4px 7px; border-radius: 6px; text-align: left; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.15; }
 .tiles.tall :is(button, div) { min-height: 60px; }

@@ -6,6 +6,7 @@ import { pictureUrl } from '../../data/topics';
 import { grade } from '../../domain/log';
 import { TESTS } from '../../domain/marks';
 import { answerText, asList, LETTERS, type PastQuestionStep, type SayStep } from '../../domain/topic';
+import { play } from '../../fun/sounds';
 import { Solution } from './Solution';
 import type { StepProps } from './types';
 import { WhyMissed } from './WhyMissed';
@@ -70,7 +71,10 @@ export function QuestionSession({ step: s, topicId, topic, draft, setDraft, answ
     else setDraft({ picked: picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i].sort() });
   };
   const commit = async (sure: boolean) => {
-    if (await answer({ answer: s.opts ? picked : draft.value!, right, sure, helped })) setDraft({ sure });
+    if (await answer({ answer: s.opts ? picked : draft.value!, right, sure, helped })) {
+      play(right ? 'right' : 'wrong');
+      setDraft({ sure });
+    }
   };
 
   const question = (
@@ -105,8 +109,8 @@ export function QuestionSession({ step: s, topicId, topic, draft, setDraft, answ
           <>
             <h2>How sure are you?</h2>
             <div className="row">
-              <button className="btn go" onClick={() => void commit(true)}>I'm sure</button>
-              <button className="btn" onClick={() => void commit(false)}>Not sure</button>
+              <button className="btn go" data-sound="none" onClick={() => void commit(true)}>I'm sure</button>
+              <button className="btn" data-sound="none" onClick={() => void commit(false)}>Not sure</button>
               {!s.opts && <button className="link" onClick={() => setDraft({ value: undefined })}>Change my number</button>}
             </div>
             <p className="soft">{penalty} shows which answers you can trust.</p>

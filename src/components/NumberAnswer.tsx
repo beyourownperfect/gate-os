@@ -11,7 +11,7 @@ export function NumberAnswer({ onAnswer, main }: { onAnswer: (n: number) => void
       <label className="number">Your answer
         <input inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
       </label>
-      <button className={main ? 'btn go' : 'btn'}>Check</button>
+      <button data-sound="pencil" className={main ? 'btn go' : 'btn'}>Check</button>
     </form>
   );
 }

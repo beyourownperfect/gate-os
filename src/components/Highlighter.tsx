@@ -3,6 +3,7 @@
 // so nothing is added to the page that React made.
 import { useEffect, useRef, useState } from 'react';
 import { marksOf, placeMarks, snap, type Range as Span } from '../domain/marks';
+import { play } from '../fun/sounds';
 import { useStudy, type NewEntry } from '../useStudy';
 
 interface Painted { range: Range; step: string; text: string; from: number; to: number }
@@ -85,6 +86,7 @@ export function Highlighter({ topicId }: { topicId: string }) {
     if (!what) return;
     setOffer(null);
     getSelection()?.removeAllRanges();
+    play(what.old ? 'pencil' : 'marker');
     for (const entry of what.entries) if (!(await record(entry))) break;
   };
 
@@ -152,5 +154,5 @@ export function Highlighter({ topicId }: { topicId: string }) {
 
   if (!offer) return null;
   // Pressing the button must not clear the selection first.
-  return <button ref={button} className="btn go mark-offer" onPointerDown={(e) => e.preventDefault()} onClick={() => void run(latest.current)}>{offer.label}</button>;
+  return <button ref={button} className="btn go mark-offer" data-sound="none" onPointerDown={(e) => e.preventDefault()} onClick={() => void run(latest.current)}>{offer.label}</button>;
 }
