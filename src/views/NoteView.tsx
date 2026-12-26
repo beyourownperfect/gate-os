@@ -1,8 +1,7 @@
 // The full note: contents first, then every idea with its short answer, the drawings and the questions that use it.
 import { useEffect, useState } from 'react';
-import { NoteBody, Paragraphs, TAG } from '../components/NoteBody';
+import { Ask, NoteBody, Paragraphs, TAG } from '../components/NoteBody';
 import { Pictures } from '../components/pictures/Pictures';
-import { pictureUrl } from '../data/topics';
 import type { NumStep, SayStep, Topic } from '../domain/topic';
 import { go } from '../useRoute';
 
@@ -18,13 +17,13 @@ function NotePart({ topicId, topic, part: s, n }: { topicId: string; topic: Topi
           {s.tag !== 'yours' && <span className="tag-label">{TAG[s.tag]}</span>}
           <ul className="short">{s.pts.map((p) => <li key={p}>{p}</li>)}</ul>
           <Pictures step={s} />
-          <NoteBody topic={topicId} step={s} />
+          <NoteBody step={s} />
         </>
       ) : (
         <>
-          <figure className="drawing"><img src={pictureUrl(topicId, s.img)} alt="Your question" /></figure>
+          <div className="ask"><Ask lines={s.ask} /></div>
           <details className="fold"><summary>Show the working</summary><div>
-            <figure className="drawing"><img src={pictureUrl(topicId, s.wimg)} alt="Your working" /></figure><Paragraphs lines={s.work} />
+            <Pictures step={s} /><Paragraphs lines={s.work} />
           </div></details>
         </>
       )}
@@ -74,7 +73,7 @@ export function NoteView({ topicId, topic, wanted }: { topicId: string; topic: T
       </nav>
       <main>
         <h1>{topic.short}: your full note</h1>
-        <p className="big">{topic.noteLead ?? 'In the order of your RemNote pages. The box on top of each part is the short answer. The drawings follow it.'}</p>
+        <p className="big">{topic.noteLead ?? 'The box on top of each part is the short answer. The drawings follow it.'}</p>
         {groups.map((g) => (
           <section key={g}>
             <h2>{g}</h2>

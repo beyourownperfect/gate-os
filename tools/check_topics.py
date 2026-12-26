@@ -1,21 +1,14 @@
 """Checks every topic in public/topics. A change with a broken topic must not be published.
 Usage: python3 tools/check_topics.py"""
-import os, re
+import re
 
 from coverage import HERE, PUBLIC, make, number, read
 from syllabus import S
 
 
-def pictures(topic):
-    for s in topic['steps']:
-        if s['k'] == 'say':
-            yield from s['img']
-        elif s['k'] == 'num':
-            yield from (s['img'], s['wimg'])
-        elif s.get('img'):
-            yield s['img']
-    for a in topic.get('matters', {}).get('archive', []):
-        yield from a['img']
+def parts(topic):
+    """Everything that can hold a drawing: the steps and the archived parts."""
+    return topic['steps'] + topic.get('matters', {}).get('archive', [])
 
 
 def answer(step):
@@ -46,14 +39,16 @@ def check(entry, topic, keys, step_ids, waiting, coverage):
                     key = f'{key}:{key}'
                 if key != answer(s):
                     yield f'{name}: the answer is {answer(s)}, but the key says {key}'
-            if not s.get('img') and not s.get('ask'):
-                yield f'{name}: the question itself is missing'
-        for fig in s.get('fig', []):
-            if re.search(r'<script|<foreignObject|\son\w+=|javascript:', fig['svg'], re.I):
-                yield f'{name}: a drawing contains code'
-    for n in set(pictures(topic)):
-        if not os.path.exists(os.path.join(PUBLIC, 'topics', entry['id'], 'img', f'{n}.png')):
-            yield f"{entry['id']}: picture {n}.png is missing"
+        if s['k'] != 'say' and not s.get('ask'):
+            yield f'{name}: the question itself is missing'
+    # Sandeep, 26 Dec 2026: no screenshots. Every picture is drawn by Claude, and every question is in Claude's words.
+    for part in parts(topic):
+        name = f"{entry['id']}, {part['q']}"
+        if part.get('img') or part.get('wimg'):
+            yield f'{name}: still uses a picture file. Draw it instead'
+        for fig in part.get('fig') or []:
+            if re.search(r'<script|<foreignObject|<image|\son\w+=|javascript:', fig['svg'], re.I):
+                yield f'{name}: a drawing contains code or a picture file'
     # Answers are saved under the names of the steps, so a name may never disappear.
     for lost in set(step_ids.get(entry['id'], [])) - set(seen):
         yield f"{entry['id']}: step {lost} was removed or renamed. Its saved answers would be lost"

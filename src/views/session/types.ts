@@ -5,7 +5,6 @@ import type { Step, Topic } from '../../domain/topic';
 // What every kind of step gets from the session.
 export interface StepProps<S extends Step> {
   step: S;
-  topicId: string;
   topic: Topic;
   state: TopicState;
   draft: Draft;

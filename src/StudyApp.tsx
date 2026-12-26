@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import './styles/study.css';
 import { FairyLights } from './fun/FairyLights';
 import { HeaderSwitches } from './fun/HeaderSwitches';
+import { startTanpura, stopTanpura } from './fun/tanpura';
 import { play, soundFor, soundIsOn, turnSound } from './fun/sounds';
 import { useRoute } from './useRoute';
 import { StudyProvider, useStudyData } from './useStudy';
@@ -53,7 +54,13 @@ function useFun() {
     try { localStorage.setItem('gateos-lights', lights ? 'off' : 'on'); } catch { /* the choice lasts for this visit */ }
   };
   const toggleSound = () => { turnSound(!sound); setSound(!sound); play('switch'); };
-  return { lights, from, toggleLights, sound, toggleSound };
+  // The tanpura is always off when the app opens. It has nothing to do with the sound switch.
+  const [tanpura, setTanpura] = useState(false);
+  const toggleTanpura = () => {
+    if (tanpura) stopTanpura(); else startTanpura();
+    setTanpura(!tanpura);
+  };
+  return { tanpura, toggleTanpura, lights, from, toggleLights, sound, toggleSound };
 }
 
 function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
@@ -78,7 +85,7 @@ export default function StudyApp() {
         <nav aria-label="Main">
           {PAGES.map(([key, name]) => <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>{name}</a>)}
         </nav>
-        <HeaderSwitches lights={fun.lights} onLights={fun.toggleLights} sound={fun.sound} onSound={fun.toggleSound}
+        <HeaderSwitches tanpura={fun.tanpura} onTanpura={fun.toggleTanpura} lights={fun.lights} onLights={fun.toggleLights} sound={fun.sound} onSound={fun.toggleSound}
           dark={theme === 'dark'} onTheme={() => { play('switch'); toggle(); }} />
       </header>
       <FairyLights on={fun.lights} from={fun.from} />

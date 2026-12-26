@@ -1,6 +1,6 @@
 // What GATE asks from this topic, what was archived, and the past questions with a short answer.
 import { Paragraphs } from '../components/NoteBody';
-import { pictureUrl } from '../data/topics';
+import { Figures } from '../components/pictures/Pictures';
 import { questionNumber, type ShortAnswer, type Topic } from '../domain/topic';
 import { useStudy } from '../useStudy';
 
@@ -27,7 +27,7 @@ export function MattersView({ topicId, topic }: { topicId: string; topic: Topic 
           <p>{m.archiveNote}</p>
           {m.archive.map((a) => (
             <details key={a.q} className="fold"><summary>{a.q}</summary><div>
-              <p>{a.why}</p>{a.img.map((n) => <img key={n} src={pictureUrl(topicId, n)} alt={`Drawing: ${a.q}`} />)}<Paragraphs lines={a.text} />
+              <p>{a.why}</p><Figures figs={a.fig} /><Paragraphs lines={a.text} />
             </div></details>
           ))}
         </section>
