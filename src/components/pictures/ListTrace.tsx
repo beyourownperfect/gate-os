@@ -3,7 +3,7 @@ import { useId } from 'react';
 import type { TraceFrame } from '../../domain/topic';
 import { Player, useFrames } from './Player';
 
-const STEP = 96; // distance between two nodes
+const STEP = 76; // distance between two nodes
 
 function linkPath(from: number, to: number): string {
   const start = 10 + from * STEP + 47, end = 10 + to * STEP;
@@ -23,7 +23,7 @@ export function ListTrace({ trace }: { trace: TraceFrame[] }) {
       <h3>Run it one line at a time</h3>
       <p role="status"><code className="line">{f.t}</code></p>
       <div className="wide">
-        <svg className="list" viewBox={`0 0 ${width} 170`} style={{ maxWidth: width, minWidth: Math.min(width, f.v.length * 64) }} role="img" aria-label={`List now: ${f.say}`}>
+        <svg className="list" viewBox={`0 0 ${width} 170`} style={{ maxWidth: width, minWidth: Math.min(width, f.v.length * 56) }} role="img" aria-label={`List now: ${f.say}`}>
           <defs>
             {['link', 'pointer'].map((kind) => (
               <marker key={kind} id={id + kind} className={kind} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" /></marker>

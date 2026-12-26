@@ -1,29 +1,15 @@
 [
  {
-  "id": "transactions",
-  "name": "Transactions",
-  "subject": "Databases",
-  "lines": [
-   "Transactions and concurrency control"
-  ],
-  "version": 2,
-  "added": "2026-12-26",
-  "updated": "2026-12-26",
-  "change": "Every screenshot is now a drawing and explanation by Claude, and every past question is in Claude's words.",
-  "explain": 19,
-  "solve": 14
- },
- {
   "id": "arrays",
   "name": "Arrays",
   "subject": "Data Structures",
   "lines": [
    "Arrays"
   ],
-  "version": 2,
+  "version": 4,
   "added": "2026-12-26",
   "updated": "2026-12-26",
-  "change": "Every screenshot is now a drawing and explanation by Claude, and every past question is in Claude's words.",
+  "change": "Every screenshot is now a drawing and explanation by Claude, readable on a phone, and every past question is in Claude's words.",
   "explain": 18,
   "solve": 8
  },
@@ -34,11 +20,25 @@
   "lines": [
    "Linked lists"
   ],
-  "version": 2,
+  "version": 4,
   "added": "2026-12-26",
   "updated": "2026-12-26",
-  "change": "Every screenshot is now a drawing and explanation by Claude, and every past question is in Claude's words.",
+  "change": "Every screenshot is now a drawing and explanation by Claude, readable on a phone, and every past question is in Claude's words.",
   "explain": 10,
   "solve": 10
+ },
+ {
+  "id": "transactions",
+  "name": "Transactions",
+  "subject": "Databases",
+  "lines": [
+   "Transactions and concurrency control"
+  ],
+  "version": 5,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Every screenshot is now a drawing and explanation by Claude, readable on a phone, and every past question is in Claude's words.",
+  "explain": 19,
+  "solve": 14
  }
 ]
