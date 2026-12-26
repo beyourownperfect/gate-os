@@ -289,7 +289,7 @@ i.extra { background: var(--line); }
   h1 { font-size: 28px; }
   header { padding: 8px 16px; position: static; }
   header nav { order: 3; flex: 1 1 100%; }
-  header nav a, .topic-bar nav a { padding: 9px 11px; }
+  header nav a, .topic-bar nav a { flex: none; padding: 9px 11px; }
   .brand { flex: 1; }
   header nav, .topic-bar nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   :is(header nav, .topic-bar nav) a { white-space: nowrap; }
