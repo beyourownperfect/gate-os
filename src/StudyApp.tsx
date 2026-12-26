@@ -41,14 +41,19 @@ function useFun() {
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
   }, []);
-  const toggleLights = () => {
+  const [from, setFrom] = useState(0); // where the switch is, so that the lights start there
+  const toggleLights = (button: HTMLElement) => {
+    const box = button.getBoundingClientRect();
+    setFrom(window.innerWidth - (box.left + box.right) / 2);
     play('switch');
-    if (!lights) [0, 2, 4, 5].forEach((note, i) => play('glass', note, 0.12 + i * 0.09));
+    // Glass notes go up as the bulbs come on, and down as they go out.
+    if (lights) [4, 2, 0].forEach((note, i) => play('glass', note, 0.06 + i * 0.12));
+    else [0, 2, 4, 5].forEach((note, i) => play('glass', note, 0.24 + i * 0.16));
     setLights(!lights);
     try { localStorage.setItem('gateos-lights', lights ? 'off' : 'on'); } catch { /* the choice lasts for this visit */ }
   };
   const toggleSound = () => { turnSound(!sound); setSound(!sound); play('switch'); };
-  return { lights, toggleLights, sound, toggleSound };
+  return { lights, from, toggleLights, sound, toggleSound };
 }
 
 function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
@@ -76,7 +81,7 @@ export default function StudyApp() {
         <HeaderSwitches lights={fun.lights} onLights={fun.toggleLights} sound={fun.sound} onSound={fun.toggleSound}
           dark={theme === 'dark'} onTheme={() => { play('switch'); toggle(); }} />
       </header>
-      {fun.lights && <FairyLights />}
+      <FairyLights on={fun.lights} from={fun.from} />
       {error && <div className="alert" role="alert"><p>{error}</p><button className="btn small" onClick={clearError}>Close</button></div>}
       {study ? <StudyProvider value={study}><Screen route={route} /></StudyProvider> : <main className="page"><p>Loading…</p></main>}
     </>

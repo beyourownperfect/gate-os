@@ -81,15 +81,28 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .switches button:hover { background: #34375f; }
 .switches button[aria-pressed='true'] { color: var(--sun); border-color: var(--sun); }
 .switches svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-/* Fairy lights hang under the menu, on the same night sky. */
-.fairy { height: 48px; background: var(--navy); overflow: hidden; display: flex; justify-content: center; }
-.bulb { flex: 0 0 56px; height: 48px; display: grid; justify-items: center; align-content: start; cursor: pointer; transform-origin: 50% 0; }
+/* Fairy lights hang under the menu, on the same night sky.
+   On: the string drops and settles, then each bulb flickers alight, one after another, away from the switch.
+   Off: the bulbs fade in the same order, faster, and then the string is pulled up. */
+.fairy {
+  --step: min(20ms, 340ms / var(--far));
+  height: 0; background: var(--navy); overflow: hidden; display: flex; flex-direction: row-reverse; pointer-events: none;
+  transition: height .26s cubic-bezier(.5, 0, .8, .4) calc(var(--step) * var(--far) + .24s);
+}
+.fairy.on { --step: min(32ms, 620ms / var(--far)); height: 48px; pointer-events: auto; transition: height .3s cubic-bezier(.2, .8, .3, 1); }
+.bulb { flex: 0 0 56px; height: 48px; display: grid; justify-items: center; align-content: start; align-self: flex-end; cursor: pointer; transform-origin: 50% 0; }
 .bulb svg { fill: none; stroke: #5d6296; stroke-width: 2; }
 .bulb i { width: 6px; height: calc(4px + var(--drop)); margin-top: -4px; background: #5d6296; }
-.bulb b { width: 13px; height: 17px; border-radius: 45% 45% 50% 50%; background: var(--glow); box-shadow: 0 0 14px 3px var(--glow); animation: light-up .4s ease-out backwards, twinkle 3.2s ease-in-out var(--wait) infinite; }
+.bulb b { width: 13px; height: 17px; border-radius: 45% 45% 50% 50%; background: #3c4070; rotate: var(--tilt); transform-origin: 50% -10px; transition: rotate .2s ease-in calc(var(--step) * var(--far) + .24s); }
+.on .bulb b { rotate: 0deg; transition: rotate 1.1s linear(0, 1.55 18%, .7 38%, 1.18 58%, .92 78%, 1) .08s; }
+/* The light itself. A cold filament catches, dips and then holds; switched off, it cools without a flicker. */
+.bulb u { display: block; height: 100%; opacity: 0; transition: opacity .32s ease-out calc(var(--step) * var(--away)); }
+.on .bulb u { opacity: 1; transition: opacity .42s linear(0, .75 14%, .2 32%, .95 52%, .65 68%, 1) calc(var(--step) * var(--away) + .22s); }
+.on .bulb.out u { opacity: 0; transition: opacity .3s ease-out; }
+.on .bulb.lit u { transition-delay: 0s; }
+.bulb u::before { content: ''; display: block; height: 100%; border-radius: 45% 45% 50% 50%; background: var(--glow); box-shadow: 0 0 14px 3px var(--glow); animation: twinkle 3.2s ease-in-out var(--wait) infinite paused; }
+.on .bulb u::before { animation-play-state: running; }
 .bulb:hover { animation: swing .7s ease-in-out; }
-.bulb.out b { background: #3c4070; box-shadow: none; animation: none; }
-@keyframes light-up { from { background: #3c4070; box-shadow: none; } }
 @keyframes twinkle { 50% { opacity: .55; } }
 @keyframes swing { 25% { transform: rotate(9deg); } 60% { transform: rotate(-6deg); } }
 .topic-bar { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 8px 28px; background: var(--mist); }

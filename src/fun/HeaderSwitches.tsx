@@ -7,13 +7,13 @@ const SPEAKER = <path d="M4 9h4l5-4v14l-5-4H4z" />;
 const LOUD = <Icon>{SPEAKER}<path d="M16 9c1.5 1.8 1.5 4.2 0 6M18.5 6.500c3 3.2 3 7.8 0 11" /></Icon>;
 const QUIET = <Icon>{SPEAKER}<path d="M16.5 9.500l5 5M21.5 9.500l-5 5" /></Icon>;
 const SUN = <Icon><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></Icon>;
-const MOON = <Icon><path d="M20 14.500A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.500z" /></Icon>;
+const MOON = <Icon><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" /></Icon>;
 
-interface Props { lights: boolean; onLights: () => void; sound: boolean; onSound: () => void; dark: boolean; onTheme: () => void }
+interface Props { lights: boolean; onLights: (button: HTMLElement) => void; sound: boolean; onSound: () => void; dark: boolean; onTheme: () => void }
 export function HeaderSwitches({ lights, onLights, sound, onSound, dark, onTheme }: Props) {
   return (
     <div className="switches" data-sound="none">
-      <button aria-pressed={lights} aria-label="Fairy lights" title={lights ? 'Turn the fairy lights off' : 'Turn the fairy lights on'} onClick={onLights}>{BULB}</button>
+      <button aria-pressed={lights} aria-label="Fairy lights" title={lights ? 'Turn the fairy lights off' : 'Turn the fairy lights on'} onClick={(e) => onLights(e.currentTarget)}>{BULB}</button>
       <button aria-pressed={sound} aria-label="Sounds" title={sound ? 'Turn the sounds off' : 'Turn the sounds on'} onClick={onSound}>{sound ? LOUD : QUIET}</button>
       <button aria-label={dark ? 'Light mode' : 'Dark mode'} title={dark ? 'Light mode' : 'Dark mode'} onClick={onTheme}>{dark ? SUN : MOON}</button>
     </div>
