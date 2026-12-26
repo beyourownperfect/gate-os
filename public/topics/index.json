@@ -12,5 +12,33 @@
   "change": "First version: from ACID to strict schedules. Locks and timestamps come in a second session.",
   "explain": 19,
   "solve": 14
+ },
+ {
+  "id": "arrays",
+  "name": "Arrays",
+  "subject": "Data Structures",
+  "lines": [
+   "Arrays"
+  ],
+  "version": 1,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Added, with 14 drawings redrawn as clean diagrams",
+  "explain": 18,
+  "solve": 8
+ },
+ {
+  "id": "linked-lists",
+  "name": "Linked lists",
+  "subject": "Data Structures",
+  "lines": [
+   "Linked lists"
+  ],
+  "version": 1,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Added, with 22 drawings redrawn as clean diagrams",
+  "explain": 10,
+  "solve": 10
  }
 ]

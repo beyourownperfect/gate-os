@@ -12,7 +12,7 @@ export function NumberSession({ step: s, topicId, topic, draft, setDraft, answer
     <>
       <span className="kind">Use it. A question from your own notes</span>
       <h1 className="ref">{s.q}</h1>
-      <img className="question own" src={pictureUrl(topicId, s.img)} alt={`Handwritten question from your notes. ${s.q}`} />
+      <img className="question own" src={pictureUrl(topicId, s.img)} alt={`Question from your notes. ${s.q}`} />
       {draft.value === undefined ? (
         <NumberAnswer main onAnswer={async (n) => {
           if (await answer({ answer: n, right: n === s.ans, sure: null, helped: false })) setDraft({ value: n });
