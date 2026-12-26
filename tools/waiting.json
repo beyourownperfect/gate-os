@@ -1,6 +1,5 @@
 {
-  "arrays": {
-  },
+  "arrays": {},
   "transactions": {
     "2-3.27.1": "Session 2: locks and timestamps.",
     "2-3.25.17": "Session 2: locks and timestamps.",
@@ -12,5 +11,18 @@
     "2-4.4.30": "Kept for a mock paper.",
     "2-4.4.31": "Kept for a mock paper.",
     "2-4.4.32": "Kept for a mock paper."
+  },
+  "relational-model": {
+    "2-3.7.1": "Kept for a mock paper.",
+    "2-3.1.1": "Kept for a mock paper.",
+    "2-3.6.47": "Next session: normal forms and decomposition.",
+    "2-3.6.46": "Kept for a mock paper.",
+    "2-3.10.1": "Kept for a mock paper.",
+    "2-3.6.42": "Next session: normal forms and decomposition.",
+    "2-3.6.39": "Next session: normal forms and decomposition.",
+    "2-3.6.38": "Next session: normal forms and decomposition.",
+    "2-3.6.37": "Next session: normal forms and decomposition.",
+    "2-3.6.36": "Next session: normal forms and decomposition.",
+    "2-3.6.34": "Next session: normal forms and decomposition."
   }
 }

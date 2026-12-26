@@ -54,5 +54,20 @@
   "change": "Boolean algebra: notes, 16 past questions in full, 36 short answers.",
   "explain": 27,
   "solve": 16
+ },
+ {
+  "id": "relational-model",
+  "name": "Keys and dependencies",
+  "subject": "Databases",
+  "lines": [
+   "Relational model and integrity constraints",
+   "Normal forms"
+  ],
+  "version": 1,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "New topic: tables, keys, foreign keys and functional dependencies. 18 past questions in full, 22 short answers.",
+  "explain": 25,
+  "solve": 18
  }
 ]
