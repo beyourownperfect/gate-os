@@ -1,6 +1,7 @@
 // Reads the topic files that are published with the app.
 import { loadOwnPictures, ownPicture } from './ownPictures';
 import type { Topic, TopicEntry } from '../domain/topic';
+import type { OfficialQuestion } from '../domain/officialAnswer';
 import type { Coverage } from '../domain/coverage';
 
 async function readJson<T>(path: string): Promise<T> {
@@ -24,6 +25,9 @@ function once<T>(path: string): Promise<T> {
 export const loadTopicList = () => once<TopicEntry[]>('topics/index.json');
 export const loadTopic = (id: string) => Promise.all([once<Topic>(`topics/${id}/topic.json`), loadOwnPictures()]).then(([topic]) => topic);
 export const loadCoverage = () => once<Coverage>('coverage.json');
+// Past questions with their official answer, by their number on GATE Overflow.
+export const loadQuestions = () => once<Record<string, OfficialQuestion>>('questions/list.json');
+export const questionPicture = (number: string) => `questions/${number}.webp`;
 const sitePicture = (topic: string, name: string) => `topics/${topic}/img/${name}.png`;
 // Your original if this device has it, otherwise the copy on the website.
 export const pictureUrl = (topic: string, name: string) => ownPicture(topic, name) ?? sitePicture(topic, name);

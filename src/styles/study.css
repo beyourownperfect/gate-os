@@ -138,10 +138,22 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .tile-keys span { display: inline-flex; align-items: center; gap: 7px; }
 .tile-keys i { width: 18px; height: 18px; border-radius: 4px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
-.tiles :is(button, div) { min-height: 48px; padding: 4px 7px; border-radius: 6px; text-align: left; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.tiles :is(button, a, div) { min-height: 48px; padding: 4px 7px; border-radius: 6px; text-align: left; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.tiles a { text-decoration: none; }
+.answered { flex: none; width: 20px; height: 20px; margin-left: auto; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--ink); color: var(--bg); }
+.answered.ok { background: #17695f; color: #fff; }
+.answered.gap { background: #b3261e; color: #fff; }
+.tile-keys .answered { margin: 0; }
+.locked-paper { background: var(--mist); border-radius: 8px; padding: 24px 26px; display: grid; gap: 10px; }
+.papers-row .locked svg { width: 14px; fill: #c9cbe0; }
+.papers-row .locked i { display: grid; place-items: center; }
+.question-scroll { overflow-x: auto; }
+.question-scroll img { max-width: 100%; height: auto; }
+.options.letters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 440px; }
+.options.letters .btn { justify-content: center; }
+.turn { display: none; }
 .tiles div { background: var(--mist); color: var(--soft); }
 .tiles strong { min-width: 18px; }
-.tiles [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ink); }
 .is-new { background: var(--bg); color: var(--ink); border: 2px solid #8d90ad; }
 .is-started { background: var(--pale); color: var(--ink); border: 2px solid #c79200; }
 .is-solved { background: #8fd9cf; color: #1d1f3b; border: 2px solid #3aa396; }
@@ -161,9 +173,7 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .weight b { font-weight: 600; white-space: nowrap; }
 .choose .link { color: inherit; font-weight: 600; align-self: flex-start; }
 .choose .btn { background: #1d1f3b; border-color: #1d1f3b; color: #fff; font-weight: 800; }
-.picked-topic { border: 2px solid var(--ink); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
-.picked-topic h2, .choose h2 + p { margin: 0; }
-.picked-topic h2 { font-size: 22px; }
+.choose h2 + p { margin: 0; }
 .sessions ul { list-style: none; padding: 0; gap: 0; }
 .sessions a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 .sessions a:hover { background: var(--mist); }
@@ -203,6 +213,7 @@ aside .ok i { background: var(--bright-green); }
 aside .gap i { background: var(--sun); }
 aside .again i { background: linear-gradient(90deg, var(--bright-green) 50%, transparent 50%); }
 .session main { padding: 44px 52px 90px; }
+.session.one { grid-template-columns: minmax(0, 1fr); }
 .column { max-width: 800px; display: flex; flex-direction: column; gap: 22px; align-items: flex-start; outline: none; animation: arrive .28s ease-out; }
 .column > * { max-width: 100%; }
 @keyframes arrive { from { transform: translateY(10px); opacity: .3; } }
@@ -398,7 +409,8 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
   .paper-top h1 { font-size: 30px; }
   .paper-body { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 40px; }
   .paper-body .side { order: -1; }
-  .picked-topic { position: fixed; inset: auto 0 0; z-index: 4; border-width: 3px 0 0; border-radius: 0; padding: 14px 16px 18px; }
+  .turn { display: block; }
+  .question-scroll img { max-width: none; width: 760px; }
   .apart { padding: 28px 16px 36px; }
   .session, .full-note { grid-template-columns: minmax(0, 1fr); }
   .session main { padding: 28px 18px 40px; }

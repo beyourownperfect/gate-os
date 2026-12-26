@@ -11,6 +11,7 @@ import { CoverageView } from './views/CoverageView';
 import { GapsView } from './views/GapsView';
 import { HighlightsView } from './views/HighlightsView';
 import { NewsView } from './views/NewsView';
+import { QuestionView } from './views/QuestionView';
 import { RoadmapView } from './views/RoadmapView';
 import { TopicView } from './views/TopicView';
 
@@ -65,6 +66,7 @@ function useFun() {
 
 function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
   if (page === 'topic' && id) return <TopicView key={id} id={id} tab={tab} step={step} />;
+  if (page === 'question' && id) return <QuestionView key={id} number={id} />;
   if (page === 'gaps') return <GapsView />;
   if (page === 'highlights') return <HighlightsView />;
   if (page === 'coverage') return <CoverageView wanted={id} />;

@@ -24,7 +24,7 @@ export interface Answered extends EntryBase {
   helped: boolean; // a hint, or the ideas were shown first
   seen: boolean; // the question had been opened before this visit
   seconds: number | null;
-  mode: 'session' | 'gaps';
+  mode: 'session' | 'gaps' | 'paper'; // 'paper': opened from its box on the first screen
 }
 
 export interface Cause extends EntryBase {
@@ -77,6 +77,10 @@ export function topicState(log: LogEntry[], topic: string): TopicState {
   }
   return state;
 }
+
+// Your latest answer to each past question, wherever you gave it.
+export const answersByQuestion = (log: LogEntry[]): Map<string, Answered> =>
+  new Map(log.flatMap((e): Array<[string, Answered]> => (e.kind === 'answer' && e.question ? [[e.question, e]] : [])));
 
 // Was this question opened before, in any topic or list, on an earlier visit?
 export function seenBefore(log: LogEntry[], question: string, attempt: string): boolean {
