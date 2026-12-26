@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countSteps, grade, mergeLogs, nextStep, seenBefore, topicState, type Answered, type LogEntry } from '../domain/log';
-import { gapLines, gapText } from '../domain/gaps';
+import { countsText, gapLines, gapText, paperGapLines } from '../domain/gaps';
 import type { Step } from '../domain/topic';
 
 let clock = 0;
@@ -67,11 +67,24 @@ describe('the gap list', () => {
 
   it('puts all topics in one text', () => {
     const counts = { explained: 1, toExplain: 2, solved: 0, toSolve: 3 };
-    expect(gapText('2 January', [{ name: 'Arrays', counts, lines: ['x', 'y'] }])).toBe('My gaps, 2 January\n\nArrays. Explained 1 of 2, solved 0 of 3.\n1. x\n2. y');
+    expect(gapText('2 January', [{ name: 'Arrays', summary: countsText(counts), lines: ['x', 'y'] }])).toBe('My gaps, 2 January\n\nArrays. Explained 1 of 2, solved 0 of 3.\n1. x\n2. y');
   });
 });
 
 it('merging two copies of a log loses and doubles nothing', () => {
   const a = answer('q1'), b = answer('q2'), c = answer('idea');
   expect(mergeLogs([a, b], [b, c]).map((e) => e.id)).toEqual([a.id, b.id, c.id]);
+});
+
+it('lists questions from the papers until they are right, sure and unaided', () => {
+  const questions = {
+    12: { ref: 'GATE CSE 2018, Question 3', w: 1, h: 1, kind: 'one' as const, a: [2] },
+    13: { ref: 'GATE CSE 2018, Question 50', w: 1, h: 1, kind: 'number' as const, ranges: [[219, 219]] as Array<[number, number]> },
+  };
+  const log = [answer('12', { answer: [0], right: false }), cause('12', null, 'misread it'), answer('13', { answer: 219, sure: false })];
+  expect(paperGapLines(questions, topicState(log, 't')).map((l) => l.text)).toEqual([
+    'GATE CSE 2018, Question 3. Missed. I answered A and was sure. The answer is C. Why: misread it',
+    'GATE CSE 2018, Question 50. Right, but not sure or with help.',
+  ]);
+  expect(paperGapLines(questions, topicState([...log, answer('12', { answer: [2] }), answer('13', { answer: 219 })], 't'))).toEqual([]);
 });

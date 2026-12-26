@@ -6,9 +6,11 @@ import { questionNumber, questionOf, type Step } from './topic';
 
 export const LINE_NOT_NAMED = 'Not named in the 2027 syllabus';
 export const QUESTIONS = 55; // technical questions in one paper. The 10 aptitude questions are kept apart.
-const FIRST = 2016, LAST = 2024; // later papers are kept for mocks
+const FIRST = 2016;
+// Kept unseen for full mocks from 24 January, as in tools/coverage.py. Their questions never show here.
+export const LOCKED_PAPERS = ['2025 Set 1', '2025 Set 2', '2026 Set 2'];
 
-export interface PaperQuestion { line: string; status: CoverageQuestion['status']; url: string; locked: boolean }
+export interface PaperQuestion { line: string; status: CoverageQuestion['status']; url: string }
 export interface Paper { name: string; year: number; questions: Array<PaperQuestion | null> } // null: not in the 2027 syllabus
 export interface PaperTopic { line: string; subject: string; marks: number; perPaper: number[] } // marks: the average in one paper
 
@@ -20,11 +22,12 @@ export function papersOf(coverage: Coverage): Paper[] {
   for (const { subject, line, questions } of coverage.lines) {
     for (const q of questions) {
       const [, year, set, number] = /^GATE CSE (\d{4})(?:, Set (\d))?, Question (\d+)$/.exec(q.ref) ?? [];
-      if (!year || Number(year) < FIRST || Number(year) > LAST) continue;
+      if (!year || Number(year) < FIRST) continue;
       const name = set ? `${year} Set ${set}` : year;
+      if (LOCKED_PAPERS.includes(name)) continue;
       const paper = papers.get(name) ?? { name, year: Number(year), questions: Array<null>(QUESTIONS).fill(null) };
       papers.set(name, paper);
-      if (line !== LINE_NOT_NAMED && q.status !== 'dropped') paper.questions[Number(number) - 1] = { line: `${subject}: ${line}`, status: q.status, url: q.url, locked: Boolean(q.locked) };
+      if (line !== LINE_NOT_NAMED && q.status !== 'dropped') paper.questions[Number(number) - 1] = { line: `${subject}: ${line}`, status: q.status, url: q.url };
     }
   }
   return [...papers.values()].sort((a, b) => a.name.localeCompare(b.name));
@@ -38,9 +41,11 @@ export function questionPages(steps: Record<string, Step[]>): Map<string, string
   })));
 }
 
-// Where a click on a question goes. Undefined: it is not in a topic yet, or it is kept for a mock.
-export const pageOf = (q: PaperQuestion, pages: Map<string, string>): string | undefined =>
-  (q.locked ? undefined : pages.get(questionNumber(q.url)));
+// Where a click on a question goes: into its topic if there is one, otherwise to the question with its official answer.
+export function pageOf(q: Pick<PaperQuestion, 'url'>, pages: Map<string, string>): string {
+  const number = questionNumber(q.url);
+  return pages.get(number) ?? `#/question/${number}`;
+}
 
 // Every syllabus line, the one with the most marks first.
 export function topicsOf(coverage: Coverage, papers: Paper[]): PaperTopic[] {

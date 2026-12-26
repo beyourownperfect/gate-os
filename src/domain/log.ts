@@ -78,6 +78,10 @@ export function topicState(log: LogEntry[], topic: string): TopicState {
   return state;
 }
 
+// Your latest answer to each past question, wherever you gave it.
+export const answersByQuestion = (log: LogEntry[]): Map<string, Answered> =>
+  new Map(log.flatMap((e): Array<[string, Answered]> => (e.kind === 'answer' && e.question ? [[e.question, e]] : [])));
+
 // Was this question opened before, in any topic or list, on an earlier visit?
 export function seenBefore(log: LogEntry[], question: string, attempt: string): boolean {
   return log.some((e) => e.question === question && e.attempt !== attempt);

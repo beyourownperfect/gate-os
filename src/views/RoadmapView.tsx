@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { loadCoverage, loadTopic } from '../data/topics';
 import type { AptitudeLine, Coverage } from '../domain/coverage';
-import { countSteps, topicState, type Counts } from '../domain/log';
-import { pageOf, papersOf, QUESTIONS, questionPages, standOf, topicsOf, type LineProgress, type Paper, type PaperTopic, type Stand } from '../domain/paper';
+import { answersByQuestion, countSteps, grade, topicState, type Counts } from '../domain/log';
+import { LOCKED_PAPERS, pageOf, papersOf, QUESTIONS, questionPages, standOf, topicsOf, type LineProgress, type Paper, type PaperTopic, type Stand } from '../domain/paper';
 import { daysUntil, EXAM_DAY, shortName, studiedOnce } from '../domain/roadmap';
 import { questionNumber, type Step, type TopicEntry } from '../domain/topic';
 import { useStudy } from '../useStudy';
@@ -71,8 +71,9 @@ function PaperView({ coverage }: { coverage: Coverage }) {
   const [at, setAt] = useState(() => papers.findIndex((p) => p.name === (last?.paper ?? '2024 Set 1')));
   // Ticking a topic only shows what it would add. It is never saved and never counts as progress.
   const [trying, setTrying] = useState<string[]>([]);
-  const [picked, setPicked] = useState<number | null>(null);
-  const toggle = (line: string) => { setTrying((all) => (all.includes(line) ? all.filter((x) => x !== line) : [...all, line])); setPicked(null); };
+  const [locked, setLocked] = useState('');
+  const answers = answersByQuestion(useStudy().log);
+  const toggle = (line: string) => { setTrying((all) => (all.includes(line) ? all.filter((x) => x !== line) : [...all, line])) };
 
   const progress = progressByLine(sessions), paper = papers[at];
   const stands = (p: Paper) => p.questions.map((q) => q && standOf(q, progress.get(q.line), studiedOnce(q.line)));
@@ -85,7 +86,7 @@ function PaperView({ coverage }: { coverage: Coverage }) {
   useEffect(() => {
     if (last) document.querySelector(`[data-question="${last.index}"]`)?.scrollIntoView({ block: 'center' });
   }, []);
-  const tiles = { paper, here, trying, picked, pages, onPick: setPicked, onOpen: (index: number) => { last = { paper: paper.name, index }; } };
+  const tiles = { paper, here, trying, pages, answers, onOpen: (index: number) => { last = { paper: paper.name, index }; } };
   const days = daysUntil(EXAM_DAY, new Date());
 
   return (
@@ -93,36 +94,51 @@ function PaperView({ coverage }: { coverage: Coverage }) {
       <section className="paper-top">
         <div>
           {days > 0 && <span className="left">{count(days, 'day')} to 6 February</span>}
-          <h1>GATE {paper.name}: {would > done ? `from ${done} to ${would}` : done} of {QUESTIONS} questions covered</h1>
-          {begun > 0 && <p>{done > 0 && 'Another '}{count(begun, 'question')} {begun === 1 ? 'is' : 'are'} on topics you studied before or started here.</p>}
+          <h1>{locked ? `GATE ${locked} is locked` : `GATE ${paper.name}: ${would > done ? `from ${done} to ${would}` : done} of ${QUESTIONS} questions covered`}</h1>
+          {!locked && begun > 0 && <p>{done > 0 && 'Another '}{count(begun, 'question')} {begun === 1 ? 'is' : 'are'} on topics you studied before or started here.</p>}
         </div>
         <div>
           <strong id="papers">Try another real paper</strong>
           <div className="papers-row" role="group" aria-labelledby="papers">
-            {papers.map((p, i) => (
-              <button key={p.name} aria-pressed={i === at} aria-label={`GATE ${p.name}, ${solved(p)} of ${QUESTIONS} covered`} title={`GATE ${p.name}`} onClick={() => { setAt(i); setPicked(null); }}>
-                <i><b className="trying" style={{ height: `${(withTrying(p) / QUESTIONS) * 100}%` }} /><b style={{ height: `${(solved(p) / QUESTIONS) * 100}%` }} /></i>
-                <span>'{String(p.year).slice(2)}</span>
-              </button>
-            ))}
+            {[...papers.map((p) => p.name), ...LOCKED_PAPERS].sort().map((name) => {
+              const i = papers.findIndex((p) => p.name === name), p = papers[i], year = <span>'{name.slice(2, 4)}</span>;
+              if (!p) {
+                return (
+                  <button key={name} className="locked" aria-pressed={name === locked} aria-label={`GATE ${name}, locked for a mock`} title={`GATE ${name}, locked for a mock`} onClick={() => setLocked(name)}>
+                    <i><Lock /></i>{year}
+                  </button>
+                );
+              }
+              return (
+                <button key={name} aria-pressed={!locked && i === at} aria-label={`GATE ${name}, ${solved(p)} of ${QUESTIONS} covered`} title={`GATE ${name}`} onClick={() => { setAt(i); setLocked(''); }}>
+                  <i><b className="trying" style={{ height: `${(withTrying(p) / QUESTIONS) * 100}%` }} /><b style={{ height: `${(solved(p) / QUESTIONS) * 100}%` }} /></i>{year}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
       <div className="paper-body">
         <div>
-          <div className="tile-keys">{KEYS.map(([style, name]) => <span key={style}><i className={style} />{name}</span>)}<span><OpensHere />Question opens here</span></div>
-          <p className="soft">Click any question. If it isn't in GateOS yet, you get its link on GATE Overflow.</p>
-          <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...tiles} />
-          <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...tiles} />
+          {locked ? (
+            <section className="locked-paper">
+              <h2>This paper waits for a mock</h2>
+              <p>It stays unseen until you take it as a timed mock, from 24 January. A paper is unseen only once, and that score is the honest one.</p>
+              <div className="row"><button className="btn small" onClick={() => setLocked('')}>Back to GATE {paper.name}</button></div>
+            </section>
+          ) : (
+            <>
+              <div className="tile-keys">{KEYS.map(([style, name]) => <span key={style}><i className={style} />{name}</span>)}<span><b className="answered ok">✓</b>Right and sure</span><span><b className="answered">?</b>Right, not sure</span><span><b className="answered gap">✗</b>Missed</span></div>
+              <p className="soft">Click any question to solve it.</p>
+              <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...tiles} />
+              <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...tiles} />
+            </>
+          )}
         </div>
         <div className="side">
           <Choose topics={left} most={Math.max(...topics.map((t) => t.marks))} paperIndex={at} trying={trying} gain={would - done} sessions={sessions} onToggle={toggle} />
-          {picked !== null && paper.questions[picked] && (
-            <Picked index={picked} paper={paper} stand={here[picked]!} topic={topics.find((t) => t.line === paper.questions[picked]!.line)!}
-              progress={progress.get(paper.questions[picked]!.line)} paperIndex={at} trying={trying} sessions={sessions} onToggle={toggle} onClose={() => setPicked(null)} />
-          )}
           <Sessions sessions={sessions} />
-          <p className="soft">Covered means you solved the topic here, every step sure and without help, and that question is in it. It doesn't promise you would get it right in the exam. Only a timed mock shows that, so both 2025 papers and 2026 Set 2 stay locked.</p>
+          <p className="soft">Covered means you solved the topic here, every step sure and without help, and that question is in it. It doesn't promise you would get it right in the exam. Only a timed mock shows that. A tick on a question is one right answer, not proof.</p>
         </div>
       </div>
       <Aptitude lines={coverage.aptitude} />
@@ -130,15 +146,16 @@ function PaperView({ coverage }: { coverage: Coverage }) {
   );
 }
 
-const OpensHere = () => <svg className="opens" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5 10 6 3 10.5Z" /></svg>;
+const Lock = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7Zm2 0h4V5a2 2 0 0 0-4 0Z" /></svg>;
+
+// What your latest answer to a question was, wherever you gave it.
+const ANSWERED = { ok: ['✓', 'ok', 'right and sure'], again: ['?', '', 'right, but not sure or with help'], gap: ['✗', 'gap', 'missed'] };
 
 interface TilesProps {
-  title: string; from: number; to: number; paper: Paper; here: Array<Stand | null>;
-  trying: string[]; picked: number | null; pages: Map<string, string>;
-  onPick: (index: number | null) => void; onOpen: (index: number) => void;
+  title: string; from: number; to: number; paper: Paper; here: Array<Stand | null>; trying: string[];
+  pages: Map<string, string>; answers: ReturnType<typeof answersByQuestion>; onOpen: (index: number) => void;
 }
-function Tiles({ title, from, to, paper, here, trying, picked, pages, onPick, onOpen }: TilesProps) {
-  const pickedLine = picked === null ? null : paper.questions[picked]?.line;
+function Tiles({ title, from, to, paper, here, trying, pages, answers, onOpen }: TilesProps) {
   return (
     <section>
       <h2>{title}</h2>
@@ -146,12 +163,14 @@ function Tiles({ title, from, to, paper, here, trying, picked, pages, onPick, on
         {paper.questions.slice(from, to).map((q, k) => {
           const i = from + k;
           if (!q) return <div key={i}><strong>{i + 1}</strong><span>Not in the 2027 syllabus</span></div>;
-          const stand = here[i]!, tryingOn = stand !== 'solved' && trying.includes(q.line);
-          const page = pageOf(q, pages), look = tryingOn ? 'is-trying' : `is-${stand}`;
-          const name = `Question ${i + 1}, ${shortName(q.line)}, ${tryingOn ? 'trying it on' : STAND[stand]}`;
-          const inside = <><strong>{i + 1}</strong><span>{shortName(q.line)}</span></>;
-          if (page) return <a key={i} href={page} className={look} data-question={i} aria-label={`${name}. Opens the question`} onClick={() => onOpen(i)}>{inside}<OpensHere /></a>;
-          return <button key={i} className={look} data-question={i} aria-pressed={q.line === pickedLine} aria-label={name} onClick={() => onPick(picked === i ? null : i)}>{inside}</button>;
+          const stand = here[i]!, tryingOn = stand !== 'solved' && trying.includes(q.line), answer = answers.get(questionNumber(q.url));
+          const [sign, style, said] = answer ? ANSWERED[grade(answer)] : [];
+          return (
+            <a key={i} href={pageOf(q, pages)} className={tryingOn ? 'is-trying' : `is-${stand}`} data-question={i} onClick={() => onOpen(i)}
+              aria-label={`Question ${i + 1}, ${shortName(q.line)}, ${tryingOn ? 'trying it on' : STAND[stand]}${said ? `. Your last answer: ${said}` : ''}`}>
+              <strong>{i + 1}</strong><span>{shortName(q.line)}</span>{sign && <b className={`answered ${style}`}>{sign}</b>}
+            </a>
+          );
         })}
       </div>
     </section>
@@ -198,39 +217,6 @@ function Choose({ topics, most, paperIndex, trying, gain, sessions, onToggle }: 
       {fitting.length > FIRST_ROWS && <button className="link" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${fitting.length} topics`}</button>}
       {session ? <a className="btn" href={`#/topic/${session.entry.id}`}>{session.started ? 'Continue' : 'Start'} {session.entry.name.toLowerCase()}</a>
         : chosen.length > 0 && <p><strong>There is no session for {chosen.length === 1 ? shortName(chosen[0].line) : 'these'} yet.</strong> Ask Claude for one in your project.</p>}
-    </section>
-  );
-}
-
-interface PickedProps {
-  index: number; paper: Paper; stand: Stand; topic: PaperTopic; progress?: LineProgress; paperIndex: number;
-  trying: string[]; sessions: Session[]; onToggle: (line: string) => void; onClose: () => void;
-}
-function Picked({ index, paper, stand, topic: t, progress, paperIndex, trying, sessions, onToggle, onClose }: PickedProps) {
-  const { record } = useStudy();
-  const q = paper.questions[index]!, session = sessions.find((s) => linesOf(s).includes(t.line));
-  // Once it is open, a question is no longer unseen, wherever you open it.
-  const opened = () => void record({ kind: 'opened', topic: 'coverage', step: '', attempt: crypto.randomUUID(), question: questionNumber(q.url) });
-  let text = 'You have not started this topic.';
-  if (stand === 'solved') text = 'You solved it here.';
-  else if (progress?.finished) text = 'You finished its session, but this question needs a part that is not made yet.';
-  else if (progress?.started) text = 'You have started this topic here.';
-  else if (stand === 'started') text = 'You studied this topic before.';
-  return (
-    <section className="picked-topic" aria-label="The question you picked">
-      <div><span>GATE {paper.name}, question {index + 1}, {t.subject}</span><h2>{shortName(t.line)}</h2></div>
-      {q.locked ? <p><strong>This question is kept for a mock, so it stays closed.</strong></p> : (
-        <>
-          <p><strong>{q.status === 'full' ? 'This question did not load. Reload the page to try again.' : q.status === 'short' ? 'GateOS has only a short answer to it.' : "This question isn't in GateOS yet."}</strong> You can solve it on GATE Overflow. The answers are further down that page, so solve it before you scroll.</p>
-          <a className="btn small go" href={q.url} target="_blank" rel="noopener" onClick={opened}>Read it on GATE Overflow</a>
-        </>
-      )}
-      <p>{text} It has {count(t.perPaper[paperIndex], 'question')} in this paper and {t.perPaper.reduce((a, b) => a + b, 0)} across all {t.perPaper.length}.</p>
-      <div className="row">
-        {session && <a className="btn small" href={`#/topic/${session.entry.id}`}>Open {session.entry.name.toLowerCase()}</a>}
-        {stand !== 'solved' && <button className="btn small" onClick={() => onToggle(t.line)}>{trying.includes(t.line) ? 'Take it out' : 'Try it on this paper'}</button>}
-        <button className="btn small" onClick={onClose}>Close</button>
-      </div>
     </section>
   );
 }
