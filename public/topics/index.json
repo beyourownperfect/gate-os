@@ -40,5 +40,19 @@
   "change": "Clearer wording.",
   "explain": 19,
   "solve": 14
+ },
+ {
+  "id": "boolean-algebra",
+  "name": "Boolean algebra",
+  "subject": "Digital Logic",
+  "lines": [
+   "Boolean algebra"
+  ],
+  "version": 3,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Boolean algebra: notes, 16 past questions in full, 36 short answers.",
+  "explain": 27,
+  "solve": 16
  }
 ]
