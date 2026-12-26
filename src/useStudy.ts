@@ -4,6 +4,7 @@ import { mergeLogs, type LogEntry } from './domain/log';
 import type { TopicEntry } from './domain/topic';
 import { addToLog, openStudyDb, readLog } from './data/studyDb';
 import { loadTopicList } from './data/topics';
+import { useSync, type Sync } from './useSync';
 
 // An entry without the parts that are filled in when it is saved.
 type Draft<E> = E extends LogEntry ? Omit<E, 'id' | 'at'> & { id?: string } : never;
@@ -15,6 +16,7 @@ export interface Study {
   db: IDBDatabase | null;
   record: (entry: NewEntry) => Promise<boolean>; // false: it could not be saved
   reload: () => Promise<void>;
+  sync: Sync;
 }
 
 const StudyContext = createContext<Study | null>(null);
@@ -69,6 +71,7 @@ export function useStudyData() {
     }
   }, []);
 
-  const study: Study | null = topics && log ? { topics, log, db: db.current, record, reload } : null;
+  const sync = useSync(db.current, log?.length ?? 0, reload);
+  const study: Study | null = topics && log ? { topics, log, db: db.current, record, reload, sync } : null;
   return { study, error, clearError: () => setError('') };
 }

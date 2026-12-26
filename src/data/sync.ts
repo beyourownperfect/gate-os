@@ -1,0 +1,120 @@
+// Keeps the study log the same on your phone and laptop, through a private repository in your own GitHub account.
+// The repository holds one file per day: log/2026-12-26.json. The log is only added to, so two devices never disagree:
+// syncing a day means that both sides end up with every entry that either of them had. Nothing is ever removed.
+import { mergeLogs, type LogEntry } from '../domain/log';
+import { checkLog } from './backup';
+import { addToLog, readLog } from './studyDb';
+
+export const SYNC_REPO = 'gate-os-progress';
+const API = 'https://api.github.com';
+const KEY = 'gateos-sync';
+const TRIES = 4;
+
+// `days` remembers what a day looked like after its last sync, so that an unchanged day is not downloaded again.
+export interface Connection { key: string; repo: string; days: Record<string, { sha: string; entries: number }> }
+
+export function readConnection(): Connection | null {
+  try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Connection | null; } catch { return null; }
+}
+export function saveConnection(c: Connection | null) {
+  if (c) localStorage.setItem(KEY, JSON.stringify(c));
+  else localStorage.removeItem(KEY);
+}
+
+async function ask(key: string, path: string, options: RequestInit = {}): Promise<Response> {
+  let response: Response;
+  try {
+    // no-store: otherwise the browser may answer with a list that is a minute old.
+    response = await fetch(API + path, { ...options, cache: 'no-store', headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json' } });
+  } catch {
+    throw new Error('GitHub could not be reached. Your answers are safe on this device and will sync later.');
+  }
+  if (response.status === 401) throw new Error('GitHub no longer accepts this key. It may have expired. Make a new one and connect again.');
+  if (response.status === 403 || response.status === 429) throw new Error('GitHub refused. The key needs "Contents: Read and write" for this repository. If it has that, try again in an hour.');
+  return response;
+}
+
+const failed = (r: Response) => new Error(`GitHub answered with an error (${r.status}). Your answers are safe on this device.`);
+
+// Check the key and the repository before anything is sent. A public repository is refused.
+export async function connect(key: string): Promise<Connection> {
+  const user = await ask(key, '/user');
+  if (!user.ok) throw failed(user);
+  const { login } = (await user.json()) as { login: string };
+  const found = await ask(key, `/repos/${login}/${SYNC_REPO}`);
+  if (found.status === 404) throw new Error(`This key can't see a repository called ${SYNC_REPO}. Make the repository first, then choose it when you make the key.`);
+  if (!found.ok) throw failed(found);
+  const repo = (await found.json()) as { full_name: string; private: boolean };
+  if (!repo.private) throw new Error(`${repo.full_name} is public. Make it private first, so that only you can see your progress.`);
+  return { key, repo: repo.full_name, days: {} };
+}
+
+// GitHub sends and takes files as base64. This keeps every letter of every language intact.
+const toBase64 = (text: string) => {
+  let bytes = '';
+  for (const b of new TextEncoder().encode(text)) bytes += String.fromCharCode(b);
+  return btoa(bytes);
+};
+const fromBase64 = (text: string) => new TextDecoder().decode(Uint8Array.from(atob(text.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+
+interface RemoteDay { sha: string | undefined; entries: LogEntry[] }
+
+async function readDay(c: Connection, day: string): Promise<RemoteDay> {
+  const r = await ask(c.key, `/repos/${c.repo}/contents/log/${day}.json`);
+  if (r.status === 404) return { sha: undefined, entries: [] };
+  if (!r.ok) throw failed(r);
+  const file = (await r.json()) as { sha: string; content: string; encoding: string };
+  // GitHub leaves out the content of a file over 1 MB. Treating that as empty would lose entries, so stop.
+  if (file.encoding !== 'base64') throw new Error(`The file for ${day} is too large to sync.`);
+  return { sha: file.sha, entries: checkLog(JSON.parse(fromBase64(file.content))) };
+}
+
+// The new sha, or null if the other device saved this day at the same moment.
+async function writeDay(c: Connection, day: string, entries: LogEntry[], sha: string | undefined): Promise<string | null> {
+  const content = toBase64(`[\n${entries.map((e) => JSON.stringify(e)).join(',\n')}\n]\n`);
+  const r = await ask(c.key, `/repos/${c.repo}/contents/log/${day}.json`, { method: 'PUT', body: JSON.stringify({ message: `Study log, ${day}`, content, sha }) });
+  if (r.status === 409 || r.status === 422) return null;
+  if (!r.ok) throw failed(r);
+  return ((await r.json()) as { content: { sha: string } }).content.sha;
+}
+
+const byDay = (log: LogEntry[]) => {
+  const days = new Map<string, LogEntry[]>();
+  for (const e of log) days.set(e.at.slice(0, 10), [...(days.get(e.at.slice(0, 10)) ?? []), e]);
+  return days;
+};
+
+async function syncDay(db: IDBDatabase, c: Connection, day: string, mine: LogEntry[]): Promise<number> {
+  for (let i = 0; i < TRIES; i++) {
+    const theirs = await readDay(c, day), both = mergeLogs(mine, theirs.entries);
+    // Save here first. If the upload fails after this, the next sync picks it up.
+    if (both.length > mine.length) await addToLog(db, theirs.entries);
+    const sha = both.length > theirs.entries.length ? await writeDay(c, day, both, theirs.sha) : theirs.sha;
+    if (sha) {
+      c.days[day] = { sha, entries: both.length };
+      saveConnection(c);
+      return both.length - mine.length;
+    }
+  }
+  throw new Error('Your other device is saving at the same moment. The next sync will finish this.');
+}
+
+// Returns how many entries came from the other device.
+export async function sync(db: IDBDatabase, c: Connection): Promise<number> {
+  const r = await ask(c.key, `/repos/${c.repo}/contents/log`);
+  let files: Array<{ name: string; sha: string }> = [];
+  if (r.ok) files = (await r.json()) as typeof files;
+  // A new repository has no log folder yet. A repository that is gone answers the same, and connect() tells them apart.
+  else if (r.status === 404) await connect(c.key);
+  else throw failed(r);
+
+  const mine = byDay(await readLog(db)), remote = new Map<string, string>();
+  for (const f of files) if (/^\d{4}-\d\d-\d\d\.json$/.test(f.name)) remote.set(f.name.slice(0, 10), f.sha);
+  let added = 0;
+  for (const day of [...new Set([...mine.keys(), ...remote.keys()])].sort()) {
+    const entries = mine.get(day) ?? [], known = c.days[day];
+    if (known && known.sha === remote.get(day) && known.entries === entries.length) continue;
+    added += await syncDay(db, c, day, entries);
+  }
+  return added;
+}

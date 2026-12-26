@@ -61,6 +61,8 @@ label.number { width: 180px; }
 label.number + .btn { align-self: flex-end; }
 label.btn { flex-direction: row; width: auto; position: relative; }
 label.btn:focus-within { outline: 3px solid #3f82ff; outline-offset: 2px; }
+.sync-form { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 480px; }
+.sync-form label { width: 100%; font-weight: 600; }
 .hidden-input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 input, textarea { border: 2px solid var(--ink); border-radius: 8px; padding: 10px 14px; background: var(--bg); color: var(--ink); width: 100%; }
 textarea { resize: vertical; }

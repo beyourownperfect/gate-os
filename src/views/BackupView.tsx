@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { makeBackup, restoreFullBackup } from '../data/backup';
+import { SyncSection } from './SyncSection';
 import { useStudy } from '../useStudy';
 
 const LAST = 'gateos-last-backup';
 const readLast = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 
 export function BackupView() {
-  const { db, log, reload } = useStudy();
+  const { db, log, reload, sync } = useStudy();
   const [last, setLast] = useState(readLast);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,8 +39,8 @@ export function BackupView() {
   });
   return (
     <main className="page">
-      <h1>Backup</h1>
-      <p className="big">Your answers are kept only in this browser. Save a backup every day you study.</p>
+      <h1>Backup and sync</h1>
+      <p className="big">{sync.repo ? 'Your answers sync between your devices. Save a backup once a week as well.' : 'Your answers are kept only in this browser. Save a backup every day you study.'}</p>
       <p>{answers} {answers === 1 ? 'answer' : 'answers'} saved here. Last backup: {last ? new Date(last).toLocaleString('en-IN', { dateStyle: 'long', timeStyle: 'short' }) : 'never'}.</p>
       <div className="row">
         <button className="btn go" disabled={busy || !db} onClick={() => void save()}>Save a backup</button>
@@ -49,13 +50,14 @@ export function BackupView() {
         </label>
       </div>
       <p role="status">{message}</p>
+      <SyncSection />
       <section>
         <h2>What restoring does</h2>
         <p>It only adds. Answers from the file join the ones already here. Backups from your first GateOS app work too.</p>
       </section>
       <section>
         <h2>Your first GateOS records</h2>
-        <p>The questions and notes you saved before are untouched. They are part of every backup.</p>
+        <p>The questions and notes you saved before are untouched. They are part of every backup, but they don't sync.</p>
         <a href="./?old">Open them</a>
       </section>
     </main>
