@@ -15,8 +15,7 @@ export function PicturesSection() {
     } catch (e) { setMessage(e instanceof Error ? e.message : 'That did not work.'); }
   };
   return (
-    <section>
-      <h2>Your original pictures</h2>
+    <>
       <p>{own ? `This device shows ${own} of your original pictures.` : 'The website shows clean copies of some pictures from your notes. Add your picture file to see your originals instead.'}</p>
       <p>They stay on this device{sync.repo ? ' and in your private repository, which brings them to your other device' : '. If you sync, they also reach your other device through your private repository'}. They are never on the website.</p>
       <div className="row">
@@ -25,6 +24,6 @@ export function PicturesSection() {
         </label>
       </div>
       <p role="status">{message}</p>
-    </section>
+    </>
   );
 }

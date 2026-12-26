@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { makeBackup, restoreFullBackup } from '../data/backup';
+import { Fold, useFolds } from '../components/Folds';
 import { PicturesSection } from './PicturesSection';
 import { SyncSection } from './SyncSection';
 import { useStudy } from '../useStudy';
@@ -12,6 +13,7 @@ export function BackupView() {
   const [last, setLast] = useState(readLast);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const folds = useFolds('backup', (id) => id === 'sync');
   const answers = log.filter((e) => e.kind === 'answer').length;
 
   const run = async (job: () => Promise<string>) => {
@@ -51,17 +53,15 @@ export function BackupView() {
         </label>
       </div>
       <p role="status">{message}</p>
-      <SyncSection />
-      <PicturesSection />
-      <section>
-        <h2>What restoring does</h2>
+      <Fold id="sync" folds={folds} title={<h2>Phone and laptop</h2>} side={<span className={`chip ${sync.problem ? 'missed' : 'done'}`}>{sync.problem ? 'Needs a look' : sync.repo ? 'Connected' : 'Not connected'}</span>}><div className="fold-body"><SyncSection /></div></Fold>
+      <Fold id="pictures" folds={folds} title={<h2>Your original pictures</h2>}><div className="fold-body"><PicturesSection /></div></Fold>
+      <Fold id="restore" folds={folds} title={<h2>What restoring does</h2>}><div className="fold-body">
         <p>It only adds. Answers from the file join the ones already here. Backups from your first GateOS app work too.</p>
-      </section>
-      <section>
-        <h2>Your first GateOS records</h2>
+      </div></Fold>
+      <Fold id="first" folds={folds} title={<h2>Your first GateOS records</h2>}><div className="fold-body">
         <p>The questions and notes you saved before are untouched. They are part of every backup, but they don't sync.</p>
         <a href="./?old">Open them</a>
-      </section>
+      </div></Fold>
     </main>
   );
 }

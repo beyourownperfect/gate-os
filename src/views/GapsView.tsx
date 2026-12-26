@@ -1,5 +1,6 @@
 // Everything still open, one block for each topic. Copy it once a week and send it in one message.
 import { useEffect, useRef, useState } from 'react';
+import { Fold, FoldAll, useFolds } from '../components/Folds';
 import { loadCoverage, loadQuestions, loadTopic } from '../data/topics';
 import { countsText, GAP_LABEL, gapText, paperGaps, topicGaps, type Gap, type GapKind } from '../domain/gaps';
 import { countSteps, topicState } from '../domain/log';
@@ -9,9 +10,6 @@ import { questionNumber, type Topic } from '../domain/topic';
 import { useStudy } from '../useStudy';
 
 interface Part { id: string; name: string; summary: string; gaps: Gap[]; page: string }
-
-// What you opened stays open when you come back from a question. On the first visit, the first topic is open.
-let opened: Set<string> | null = null;
 
 const SHORT: Array<[GapKind, string, string]> = [['missed', 'missed', 'missed'], ['unsure', 'not sure', 'not sure'], ['doubt', 'doubt', 'doubts']];
 function Chips({ gaps }: { gaps: Gap[] }) {
@@ -45,7 +43,6 @@ export function GapsView() {
   const [about, setAbout] = useState(new Map<string, string>());
   const [failed, setFailed] = useState<string[]>([]);
   const [copied, setCopied] = useState('');
-  const [, redraw] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
   const used = topics.filter((t) => log.some((e) => e.topic === t.id && ['answer', 'cause', 'doubt'].includes(e.kind)));
   useEffect(() => {
@@ -76,14 +73,7 @@ export function GapsView() {
   const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
   const text = gapText(today, parts);
 
-  const isOpen = (id: string) => (opened ? opened.has(id) : id === parts[0]?.id);
-  const setOpen = (id: string, open: boolean) => {
-    if (isOpen(id) === open) return;
-    opened ??= new Set(parts[0] ? [parts[0].id] : []);
-    if (open) opened.add(id); else opened.delete(id);
-    redraw((n) => n + 1);
-  };
-  const allOpen = parts.every((p) => isOpen(p.id));
+  const folds = useFolds('gaps', (id) => id === parts[0]?.id);
 
   const copy = async () => {
     try {
@@ -107,12 +97,11 @@ export function GapsView() {
           <p>A gap closes by itself when you get it right, sure and without help. Once a week, copy the list and go through it.</p>
           <div className="row">
             <button className="btn go" onClick={() => void copy()}>Copy the list</button>
-            {parts.length > 1 && <button className="btn" onClick={() => { opened = new Set(allOpen ? [] : parts.map((p) => p.id)); redraw((n) => n + 1); }}>{allOpen ? 'Close all topics' : 'Open all topics'}</button>}
+            <FoldAll ids={parts.map((p) => p.id)} folds={folds} what="topics" />
             <span role="status">{copied}</span>
           </div>
           {parts.map((p) => (
-            <details key={p.id} className="gap-topic" open={isOpen(p.id)} onToggle={(e) => { if (e.target === e.currentTarget) setOpen(p.id, e.currentTarget.open); }}>
-              <summary><h2>{p.name}</h2><Chips gaps={p.gaps} /></summary>
+            <Fold key={p.id} id={p.id} folds={folds} title={<h2>{p.name}</h2>} side={<Chips gaps={p.gaps} />}>
               <p className="soft">{p.summary}</p>
               <ul>
                 {p.gaps.map((g) => (
@@ -132,7 +121,7 @@ export function GapsView() {
                   </li>
                 ))}
               </ul>
-            </details>
+            </Fold>
           ))}
           <details className="fold"><summary>See it as text</summary><div><textarea ref={box} readOnly rows={12} value={text} aria-label="Your gaps as text" /></div></details>
         </>

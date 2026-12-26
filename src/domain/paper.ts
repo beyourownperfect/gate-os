@@ -2,7 +2,7 @@
 // Everything here comes from the coverage list and your answers. Nothing is typed by hand.
 
 import type { Coverage, CoverageQuestion } from './coverage';
-import { questionNumber, questionOf, type Step } from './topic';
+import { questionNumber, questionOf, type Step, type Topic } from './topic';
 
 export const LINE_NOT_NAMED = 'Not named in the 2027 syllabus';
 export const QUESTIONS = 55; // technical questions in one paper. The 10 aptitude questions are kept apart.
@@ -39,6 +39,12 @@ export function questionPages(steps: Record<string, Step[]>): Map<string, string
     const number = questionOf(s);
     return number ? [[number, `#/topic/${topic}/question/${s.id}`]] : [];
   })));
+}
+
+// The page with the short answer of each question that has one.
+export function shortAnswerPages(files: Record<string, Topic>): Map<string, string> {
+  return new Map(Object.entries(files).flatMap(([topic, file]) => (file.matters?.more ?? []).map((q): [string, string] =>
+    [questionNumber(q.url), `#/topic/${topic}/matters/${questionNumber(q.url)}`])));
 }
 
 // Where a click on a question goes: into its topic if there is one, otherwise to the question with its official answer.

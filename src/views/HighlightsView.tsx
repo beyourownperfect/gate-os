@@ -1,5 +1,6 @@
 // Every highlight from every topic. "Read" shows them, "Test me" hides them until you have said them.
 import { useEffect, useState } from 'react';
+import { Fold, FoldAll, useFolds } from '../components/Folds';
 import { loadTopic } from '../data/topics';
 import { dayOf, marksOf, paragraphsOf, placeMarks, type Mark } from '../domain/marks';
 import type { Topic } from '../domain/topic';
@@ -60,6 +61,7 @@ export function HighlightsView() {
   const [files, setFiles] = useState<Record<string, Topic>>({});
   const [test, setTest] = useState(false);
   const marks = marksOf(log), today = dayOf(new Date()), due = marks.filter((m) => m.due <= today), shown = test ? due : marks;
+  const folds = useFolds('highlights', () => true);
   const used = [...new Set([...topics.map((t) => t.id), ...marks.map((m) => m.topic)])].filter((id) => marks.some((m) => m.topic === id));
   useEffect(() => {
     // If a topic does not load, its highlights are still shown, only without the name of the step.
@@ -81,6 +83,7 @@ export function HighlightsView() {
       <div className="row" role="group" aria-label="How to go through them">
         <button className="btn small" aria-pressed={!test} onClick={() => setTest(false)}>Read</button>
         <button className="btn small" aria-pressed={test} onClick={() => setTest(true)}>Test me{due.length > 0 && ` (${due.length} today)`}</button>
+        <FoldAll ids={used.filter((id) => shown.some((m) => m.topic === id))} folds={folds} what="topics" />
       </div>
       <p>{!test ? 'Everything you marked, in the order of each topic.'
         : due.length ? 'Say the hidden words out loud, then look. What you remember comes back after 2, 7 and 21 days.'
@@ -89,8 +92,9 @@ export function HighlightsView() {
         const topic = files[id], mine = shown.filter((m) => m.topic === id), order = topic?.steps.map((s) => s.id) ?? [];
         const ids = [...new Set([...order, ...mine.map((m) => m.step)])].filter((s) => mine.some((m) => m.step === s));
         return ids.length > 0 && (
-          <section key={id}>
-            <h2>{topics.find((t) => t.id === id)?.name ?? id}</h2>
+          <Fold key={id} id={id} folds={folds} title={<h2>{topics.find((t) => t.id === id)?.name ?? id}</h2>}
+            side={<span className="chips">{!test && mine.some((m) => m.due <= today) && <span className="chip unsure">{mine.filter((m) => m.due <= today).length} today</span>}<span className="chip done">{mine.length} {test ? 'to recall' : 'marked'}</span></span>}>
+            <div className="fold-body">
             {ids.map((stepId) => {
               const step = topic?.steps.find((s) => s.id === stepId);
               return (
@@ -103,7 +107,8 @@ export function HighlightsView() {
                 </div>
               );
             })}
-          </section>
+            </div>
+          </Fold>
         );
       })}
     </main>
