@@ -91,7 +91,7 @@
   "lines": [
    "Normal forms"
   ],
-  "version": 1,
+  "version": 2,
   "added": "2026-12-26",
   "updated": "2026-12-26",
   "change": "New topic: lossless join, chase test, dependency preservation, 3NF and BCNF. 10 past questions in full, 6 short answers.",
