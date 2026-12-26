@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { countSteps, grade, mergeLogs, nextStep, seenBefore, topicState, type Answered, type LogEntry } from '../domain/log';
+import { gapLines, gapText } from '../domain/gaps';
+import type { Step } from '../domain/topic';
+
+let clock = 0;
+const base = (step: string, attempt = `a${clock}`) => ({ id: `e${clock}`, at: new Date(1e12 + 1000 * clock++).toISOString(), topic: 't', step, attempt });
+const answer = (step: string, more: Partial<Answered> = {}): LogEntry =>
+  ({ ...base(step), kind: 'answer', answer: [0], right: true, sure: true, helped: false, seen: false, seconds: 30, mode: 'session', ...more });
+const cause = (step: string, brokeAt: string | null, why = ''): LogEntry => ({ ...base(step), kind: 'cause', brokeAt, why });
+
+const steps = [
+  { k: 'say', id: 'idea', q: 'What is an array?', pts: ['a', 'b'] },
+  { k: 'pyq', id: 'q1', q: 'GATE CSE 2015, Question 7', opts: ['w', 'x', 'y', 'z'], a: 2, needs: ['idea'], url: 'https://gateoverflow.in/11/x' },
+  { k: 'pyq', id: 'q2', q: 'GATE CSE 2017, Question 8', ans: 5, needs: ['idea'], url: 'https://gateoverflow.in/12/x' },
+] as unknown as Step[];
+
+describe('where a step stands', () => {
+  it('counts only a right, sure and unaided answer as known', () => {
+    expect(grade({ right: true, sure: true, helped: false })).toBe('ok');
+    expect(grade({ right: true, sure: false, helped: false })).toBe('again');
+    expect(grade({ right: true, sure: true, helped: true })).toBe('again');
+    expect(grade({ right: false, sure: true, helped: false })).toBe('gap');
+  });
+
+  it('uses the latest answer, and keeps topics apart', () => {
+    const log = [answer('q1'), answer('q1', { right: false }), { ...answer('q1'), topic: 'other' }];
+    expect(topicState(log, 't').results).toEqual({ q1: 'gap' });
+    expect(topicState(log, 'other').results).toEqual({ q1: 'ok' });
+  });
+
+  it('opens an idea again when it broke down in a question, until it is explained once more', () => {
+    const log = [answer('idea'), answer('q1', { right: false }), cause('q1', 'idea')];
+    expect(topicState(log, 't').results.idea).toBe('gap');
+    expect(topicState([...log, answer('idea')], 't').results.idea).toBe('ok');
+  });
+
+  it('knows a question was seen in any list, but not because of the visit itself', () => {
+    const log: LogEntry[] = [{ ...base('', 'v1'), kind: 'opened', topic: 'coverage', question: '11' }];
+    expect(seenBefore(log, '11', 'v2')).toBe(true);
+    expect(seenBefore(log, '11', 'v1')).toBe(false);
+    expect(seenBefore(log, '12', 'v2')).toBe(false);
+  });
+
+  it('skips known steps only when going through gaps', () => {
+    expect(nextStep(steps, { q1: 'ok' }, 0, false)).toBe(1);
+    expect(nextStep(steps, { q1: 'ok' }, 0, true)).toBe(2);
+    expect(countSteps(steps, { idea: 'ok', q1: 'again' })).toEqual({ explained: 1, toExplain: 1, solved: 0, toSolve: 2 });
+  });
+});
+
+describe('the gap list', () => {
+  it('says what was answered, whether it was sure, where it broke and why', () => {
+    const log = [answer('q1', { right: false, answer: [0] }), cause('q1', 'idea', 'I rushed')];
+    expect(gapLines(steps, topicState(log, 't')).map((l) => l.text)).toEqual([
+      'What is an array? I could not explain all of it.',
+      'GATE CSE 2015, Question 7. Missed. I answered A and was sure. The answer is C. Broke at: What is an array? Why: I rushed',
+    ]);
+  });
+
+  it('drops a line when the step is answered well, and a doubt when it is cleared', () => {
+    const doubt = (text: string): LogEntry => ({ ...base('q2'), kind: 'doubt', text });
+    const log = [answer('q2', { right: false, answer: 4 }), answer('q2', { answer: 5 }), doubt('Why 5?')];
+    expect(gapLines(steps, topicState(log, 't')).map((l) => l.text)).toEqual(['GATE CSE 2017, Question 8. Doubt: Why 5?']);
+    expect(gapLines(steps, topicState([...log, doubt('')], 't'))).toEqual([]);
+  });
+
+  it('puts all topics in one text', () => {
+    const counts = { explained: 1, toExplain: 2, solved: 0, toSolve: 3 };
+    expect(gapText('2 January', [{ name: 'Arrays', counts, lines: ['x', 'y'] }])).toBe('My gaps, 2 January\n\nArrays. Explained 1 of 2, solved 0 of 3.\n1. x\n2. y');
+  });
+});
+
+it('merging two copies of a log loses and doubles nothing', () => {
+  const a = answer('q1'), b = answer('q2'), c = answer('idea');
+  expect(mergeLogs([a, b], [b, c]).map((e) => e.id)).toEqual([a.id, b.id, c.id]);
+});

@@ -1,0 +1,44 @@
+[
+ {
+  "id": "transactions",
+  "name": "Transactions",
+  "subject": "Databases",
+  "lines": [
+   "Transactions and concurrency control"
+  ],
+  "version": 3,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "A review by a GATE teacher: a few rules are now exact, and long questions no longer get cut off on a phone.",
+  "explain": 19,
+  "solve": 14
+ },
+ {
+  "id": "linked-lists",
+  "name": "Linked lists",
+  "subject": "Data Structures",
+  "lines": [
+   "Linked lists"
+  ],
+  "version": 3,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "A review by a GATE teacher: a few rules are now exact, and long questions no longer get cut off on a phone.",
+  "explain": 10,
+  "solve": 10
+ },
+ {
+  "id": "arrays",
+  "name": "Arrays",
+  "subject": "Data Structures",
+  "lines": [
+   "Arrays"
+  ],
+  "version": 4,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Four more past questions, from 2019 to 2022, with the ideas they need. A review by a GATE teacher made some notes clearer.",
+  "explain": 21,
+  "solve": 12
+ }
+]
