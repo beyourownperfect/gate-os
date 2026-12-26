@@ -17,6 +17,7 @@ One line on what, one on why. Newest last.
 13. **2025 Set 1, 2025 Set 2 and 2026 Set 2 stay unopened on the Coverage page.** They are for full mocks from 24 January.
 14. **A highlight is saved as the paragraph's text and a place in it,** not as a place on the page. So it shows in the session and in the full note, and is found again by its words after a note is edited. If the words are gone, it stays in the list with the old text.
 15. **The browser paints the highlights** (CSS Custom Highlight API). The app adds nothing to the page that React made, so the two can't get in each other's way.
-16. **The first screen is a real GATE paper** (chosen by Sandeep, 26 December 2026). It has no day-by-day route, so a missed day breaks nothing. Bigger names carry more marks.
+16. **The first screen is a real GATE paper** (chosen by Sandeep, 26 December 2026). It has no day-by-day route, so a missed day breaks nothing.
 17. **A question on it is covered only if its topic's sessions are finished and that very question is in them.** A topic that still needs a second session can't look complete. Ticking a topic is a preview and is never saved.
 18. **Sounds are made in the browser,** in `src/fun/sounds.ts`, from noise and short tones. No sound files and no library, and they work offline. A miss gets a soft thud, not a buzzer. Sounds and fairy lights each have a switch in the header.
+19. **Every topic name has one text size.** A plain bar shows its marks, with no track behind it, because a track looks like progress. Colour alone shows progress.

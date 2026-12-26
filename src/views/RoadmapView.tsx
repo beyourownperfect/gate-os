@@ -1,5 +1,5 @@
-// The first screen: a real GATE paper, filled with what you have solved. Bigger names carry more marks.
-import { useEffect, useMemo, useState } from 'react';
+// The first screen: a real GATE paper, filled with what you have solved. Longer bars carry more marks.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { loadCoverage, loadTopic } from '../data/topics';
 import type { AptitudeLine, Coverage } from '../domain/coverage';
 import { countSteps, topicState, type Counts } from '../domain/log';
@@ -44,7 +44,12 @@ function progressByLine(sessions: Session[]): Map<string, LineProgress> {
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const STAND: Record<Stand, string> = { new: 'not started', started: 'studied before or started', solved: 'solved' };
 const KEYS: Array<[string, string]> = [['is-new', 'Not started'], ['is-started', 'Studied before, or started'], ['is-solved', 'Solved here'], ['is-trying', 'Trying it on']];
-const nameSize = (marks: number) => (marks >= 2 ? 'large' : marks >= 1 ? 'mid' : 'small');
+
+// How much a topic matters: a bar, with its number at the end. It has no track behind it, or it would look like progress.
+// The longest bar takes 70% of the row, so the number always fits.
+function Weight({ value, most, children }: { value: number; most: number; children: ReactNode }) {
+  return <span className="weight"><i style={{ width: `${(value / most) * 70}%` }} /><b>{children}</b></span>;
+}
 
 export function RoadmapView() {
   const [coverage, setCoverage] = useState<Coverage | null>(null);
@@ -97,11 +102,11 @@ function PaperView({ coverage }: { coverage: Coverage }) {
       <div className="paper-body">
         <div>
           <div className="tile-keys">{KEYS.map(([style, name]) => <span key={style}><i className={style} />{name}</span>)}</div>
-          <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...{ paper, here, topics, trying, picked }} onPick={setPicked} />
-          <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...{ paper, here, topics, trying, picked }} onPick={setPicked} />
+          <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...{ paper, here, trying, picked }} onPick={setPicked} />
+          <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...{ paper, here, trying, picked }} onPick={setPicked} />
         </div>
         <div className="side">
-          <Choose topics={left} paperIndex={at} trying={trying} gain={would - done} sessions={sessions} onToggle={toggle} />
+          <Choose topics={left} most={Math.max(...topics.map((t) => t.marks))} paperIndex={at} trying={trying} gain={would - done} sessions={sessions} onToggle={toggle} />
           {picked !== null && paper.questions[picked] && (
             <Picked index={picked} paper={paper} stand={here[picked]!} topic={topics.find((t) => t.line === paper.questions[picked]!.line)!}
               progress={progress.get(paper.questions[picked]!.line)} paperIndex={at} trying={trying} sessions={sessions} onToggle={toggle} onClose={() => setPicked(null)} />
@@ -117,23 +122,22 @@ function PaperView({ coverage }: { coverage: Coverage }) {
 
 interface TilesProps {
   title: string; from: number; to: number; paper: Paper; here: Array<Stand | null>;
-  topics: PaperTopic[]; trying: string[]; picked: number | null; onPick: (index: number | null) => void;
+  trying: string[]; picked: number | null; onPick: (index: number | null) => void;
 }
-function Tiles({ title, from, to, paper, here, topics, trying, picked, onPick }: TilesProps) {
+function Tiles({ title, from, to, paper, here, trying, picked, onPick }: TilesProps) {
   const pickedLine = picked === null ? null : paper.questions[picked]?.line;
   return (
     <section>
       <h2>{title}</h2>
-      <div className={from ? 'tiles tall' : 'tiles'}>
+      <div className="tiles">
         {paper.questions.slice(from, to).map((q, k) => {
           const i = from + k;
           if (!q) return <div key={i}><strong>{i + 1}</strong><span>Not in the 2027 syllabus</span></div>;
           const stand = here[i]!, tryingOn = stand !== 'solved' && trying.includes(q.line);
-          const marks = topics.find((t) => t.line === q.line)?.marks ?? 0;
           return (
             <button key={i} className={tryingOn ? 'is-trying' : `is-${stand}`} aria-pressed={q.line === pickedLine}
               aria-label={`Question ${i + 1}, ${shortName(q.line)}, ${tryingOn ? 'trying it on' : STAND[stand]}`} onClick={() => onPick(picked === i ? null : i)}>
-              <strong>{i + 1}</strong><span className={nameSize(marks)}>{shortName(q.line)}</span>
+              <strong>{i + 1}</strong><span>{shortName(q.line)}</span>
             </button>
           );
         })}
@@ -144,8 +148,8 @@ function Tiles({ title, from, to, paper, here, topics, trying, picked, onPick }:
 
 const FIRST_ROWS = 6;
 
-interface ChooseProps { topics: PaperTopic[]; paperIndex: number; trying: string[]; gain: number; sessions: Session[]; onToggle: (line: string) => void }
-function Choose({ topics, paperIndex, trying, gain, sessions, onToggle }: ChooseProps) {
+interface ChooseProps { topics: PaperTopic[]; most: number; paperIndex: number; trying: string[]; gain: number; sessions: Session[]; onToggle: (line: string) => void }
+function Choose({ topics, most, paperIndex, trying, gain, sessions, onToggle }: ChooseProps) {
   const [subject, setSubject] = useState(''), [all, setAll] = useState(false);
   const fitting = topics.filter((t) => !subject || t.subject === subject);
   const rows = topics.filter((t) => (all ? fitting : fitting.slice(0, FIRST_ROWS)).includes(t) || trying.includes(t.line));
@@ -155,7 +159,7 @@ function Choose({ topics, paperIndex, trying, gain, sessions, onToggle }: Choose
   return (
     <section className="choose">
       <h2>{chosen.length ? `${chosen.length === 1 ? 'This topic adds' : `These ${chosen.length} topics add`} ${count(gain, 'question')}` : 'Choose what to learn next'}</h2>
-      <p>{chosen.length ? 'The yellow in every paper above is what you would gain. It is only a preview.' : 'The bigger the name, the more marks it carries. Tick any topic and watch the paper fill up.'}</p>
+      <p>{chosen.length ? 'The yellow in every paper above is what you would gain. It is only a preview.' : 'The longer the bar, the more marks a paper. Tick any topic and watch the paper fill up.'}</p>
       <label>Subject
         <select value={subject} onChange={(e) => { setSubject(e.target.value); setAll(false); }}>
           <option value="">All 12 subjects</option>
@@ -170,8 +174,9 @@ function Choose({ topics, paperIndex, trying, gain, sessions, onToggle }: Choose
               <button aria-pressed={on} onClick={() => onToggle(t.line)}>
                 <i aria-hidden="true">{on && '✓'}</i>
                 <span>
-                  <strong style={{ fontSize: `${(15 + t.marks * 3.4).toFixed(1)}px` }}>{shortName(t.line)}</strong>
-                  <b>{t.marks < 0.1 ? 'under 0.1' : t.marks.toFixed(1)} marks</b>, {here ? `${count(here, 'question')} here` : 'not in this paper'}{ready ? ', session ready' : studiedOnce(t.line) ? ', studied before' : ''}
+                  <strong>{shortName(t.line)}</strong>
+                  <Weight value={t.marks} most={most}>{t.marks < 0.1 ? 'under 0.1' : t.marks.toFixed(1)} marks</Weight>
+                  {here ? `${count(here, 'question')} here` : 'not in this paper'}{ready ? ', session ready' : studiedOnce(t.line) ? ', studied before' : ''}
                 </span>
               </button>
             </li>
@@ -242,7 +247,7 @@ function Aptitude({ lines }: { lines: AptitudeLine[] }) {
       </div>
       <ul>
         {rows.map((r) => (
-          <li key={r.name}><a href={`#/coverage/${r.name}`}><strong style={{ fontSize: `${Math.round(16 + r.n * 0.2)}px` }}>{r.name}</strong><span>{count(r.n, 'question')}</span></a></li>
+          <li key={r.name}><a href={`#/coverage/${r.name}`}><strong>{r.name}</strong><Weight value={r.n} most={rows[0].n}>{count(r.n, 'question')}</Weight></a></li>
         ))}
       </ul>
     </section>

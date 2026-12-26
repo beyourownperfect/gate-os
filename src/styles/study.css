@@ -123,12 +123,9 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .tile-keys span { display: inline-flex; align-items: center; gap: 7px; }
 .tile-keys i { width: 18px; height: 18px; border-radius: 4px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
-.tiles :is(button, div) { min-height: 44px; padding: 4px 7px; border-radius: 6px; text-align: left; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.15; }
-.tiles.tall :is(button, div) { min-height: 60px; }
+.tiles :is(button, div) { min-height: 48px; padding: 4px 7px; border-radius: 6px; text-align: left; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.15; }
 .tiles div { background: var(--mist); color: var(--soft); }
-.tiles strong { font-size: 15px; min-width: 18px; }
-.tiles .mid { font-size: 14px; font-weight: 600; }
-.tiles .large { font-size: 15px; font-weight: 800; }
+.tiles strong { min-width: 18px; }
 .tiles [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ink); }
 .is-new { background: var(--bg); color: var(--ink); border: 2px solid #8d90ad; }
 .is-started { background: var(--pale); color: var(--ink); border: 2px solid #c79200; }
@@ -140,10 +137,13 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .choose select { min-height: 46px; width: 100%; border: 2px solid #1d1f3b; border-radius: 8px; background: #fff; color: #1d1f3b; font: inherit; font-weight: 400; padding: 0 10px; }
 .choose ul { list-style: none; padding: 0; gap: 0; }
 .choose li button { width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-top: 1px solid #1d1f3b; background: none; color: inherit; text-align: left; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: center; }
-.choose li i { width: 22px; height: 22px; border: 2px solid #1d1f3b; border-radius: 4px; color: #fff; display: grid; place-items: center; font: 800 15px/1 Figtree, sans-serif; }
-.choose [aria-pressed='true'] i { background: #1d1f3b; }
-.choose li strong { display: block; line-height: 1.05; font-weight: 800; }
-.choose li span { font-size: 14px; line-height: 1.3; }
+.choose li button > i { width: 22px; height: 22px; border: 2px solid #1d1f3b; border-radius: 4px; color: #fff; display: grid; place-items: center; font: 800 15px/1 Figtree, sans-serif; }
+.choose [aria-pressed='true'] > i { background: #1d1f3b; }
+.choose li button > span { display: grid; gap: 5px; font-size: 14px; line-height: 1.3; }
+.choose li strong, .apart a strong { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.weight { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.2; }
+.weight i { flex: none; min-width: 2px; height: 8px; border-radius: 2px; background: currentColor; }
+.weight b { font-weight: 600; white-space: nowrap; }
 .choose .link { color: inherit; font-weight: 600; align-self: flex-start; }
 .choose .btn { background: #1d1f3b; border-color: #1d1f3b; color: #fff; font-weight: 800; }
 .picked-topic { border: 2px solid var(--ink); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
@@ -158,10 +158,8 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .apart > div { flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px; }
 .apart > ul { flex: 999 1 460px; list-style: none; padding: 0; gap: 0; }
 .apart h2 { font-size: 28px; }
-.apart a { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 8px 0; border-top: 1px solid #8d90ad; color: inherit; text-decoration: none; }
-.apart a span { flex: none; }
+.apart a { display: grid; align-content: center; gap: 5px; min-height: 56px; padding: 10px 0; border-top: 1px solid #8d90ad; color: inherit; text-decoration: none; }
 .apart a:hover strong { text-decoration: underline; }
-.apart a strong { line-height: 1.1; font-weight: 800; }
 
 /* ---- Session: the path on the left, one step on the right */
 .session { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100vh - 124px); }
