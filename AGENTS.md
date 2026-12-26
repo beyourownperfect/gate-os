@@ -1,26 +1,10 @@
-# GATE OS Agent Instructions
+# Instructions for agents
 
-Read this file and the relevant documents under `docs/` before changing the app. Product goal: improve GATE preparation, not add software for its own sake.
+Read `README.md` and `docs/DECISIONS.md` first. `docs/old/` describes the first app and is history.
 
-## Product and architecture
-
-- Local-first, offline-capable, fast, low-maintenance. No AI integrations or recurring service costs.
-- Vanilla HTML/CSS/JS; `app.js` owns UI, `db.js` persistence/export, `styles.css` presentation. Keep application rules deterministic and independent of rendering.
-- IndexedDB is authoritative for structured records and file blobs. Never silently discard imported source files. JSON archive includes attachments as data URLs.
-- IDs are stable UUIDs; timestamps are ISO strings. Add schema changes with backward-compatible migration/default handling.
-- Main navigation only exposes working sections. Do not imply that planned roadmap features exist.
-
-## Standards
-
-- Prefer small focused edits and native browser APIs. Avoid dependencies unless a concrete MVP need justifies them.
-- Escape user-provided text before inserting into HTML. Validate imported archives and attachment sizes/types.
-- Support keyboard use, visible focus, responsive layout, and reduced-motion preferences.
-- Use no remote APIs, fonts, analytics, or AI services.
-- Keep taxonomy data-driven. Preserve attempt history.
-
-## Continuation and verification
-
-- Inspect repository status before edits; do not overwrite user work.
-- Run the app locally and exercise key flows after changes. Do not claim an unverified capability.
-- Update `docs/IMPLEMENTATION_PLAN.md`, `docs/CHANGELOG.md`, `docs/KNOWN_ISSUES.md` and any affected authoritative document.
-- Checkpoint only when asked; do not assume permission to commit.
+- Never push to `main`, `master` or `refactor/react-ts` without Sandeep's yes: that publishes the live app.
+- Never delete or rewrite saved study data. The log is only added to. Do not touch the databases `gate-os-db` and `gate-os-react-db`, except through `src/old/`.
+- A step's id is permanent. Answers are saved under it.
+- Coverage numbers come from `tools/coverage.py`, never typed by hand.
+- Do not add a library without telling Sandeep why. Keep files small and names plain: Sandeep must be able to explain this code.
+- The repository is public. Keep out the GATE Overflow PDFs, raw note screenshots and photos of a teacher's board.

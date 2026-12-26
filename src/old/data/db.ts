@@ -390,14 +390,18 @@ export async function deleteTopicTransactional(topicId: string): Promise<void> {
   await txDone(tx);
 }
 
-export async function replaceAllData(data: AppData): Promise<void> {
+// Bring in records from a backup. Nothing is removed. If a record is in both places, the newer one stays.
+export async function mergeData(data: AppData): Promise<void> {
   const db = await getDb();
   const tx = db.transaction(STORE_NAMES, 'readwrite');
   for (const storeName of STORE_NAMES) {
     const store = tx.objectStore(storeName);
-    store.clear();
     for (const row of data[storeName]) {
-      store.put(row);
+      const known = store.get(row.id);
+      known.onsuccess = () => {
+        const mine = known.result as BaseRecord | undefined;
+        if (!mine || (row.updatedAt ?? '') > (mine.updatedAt ?? '')) store.put(row);
+      };
     }
   }
   await txDone(tx);
@@ -429,27 +433,6 @@ export async function deleteAssetsByIds(assetIds: string[]): Promise<void> {
   const store = tx.objectStore('assets');
   for (const id of assetIds) {
     store.delete(id);
-  }
-  await txDone(tx);
-}
-
-export async function clearAllStudyData(): Promise<void> {
-  const db = await getDb();
-  const storesToClear: StoreName[] = [
-    'topics',
-    'concepts',
-    'questions',
-    'attempts',
-    'notes',
-    'noteRevisions',
-    'assets',
-    'events',
-    'cards',
-    'mistakes',
-  ];
-  const tx = db.transaction(storesToClear, 'readwrite');
-  for (const storeName of storesToClear) {
-    tx.objectStore(storeName).clear();
   }
   await txDone(tx);
 }

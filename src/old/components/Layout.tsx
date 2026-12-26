@@ -95,6 +95,9 @@ export function Layout({
       </header>
 
       <main className="content">
+        <p className="helper">
+          These are your first GateOS records. <a href="./">Back to your roadmap</a>
+        </p>
         {storageError && (
           <div className="error-banner" role="alert">
             <span>{storageError}</span>

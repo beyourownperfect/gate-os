@@ -1,9 +1,17 @@
 # Decisions
 
-## 2026-12-23 — static local-first foundation
+One line on what, one on why. Newest last.
 
-**Decision:** use dependency-free browser JavaScript, IndexedDB, and a service worker. **Reason:** repository was empty; core use should work offline and avoid service costs. **Consequence:** users must export backups and use localhost/HTTPS for PWA capabilities; cross-device sync is deferred.
-
-## 2026-12-23 — source-preserving note packages
-
-**Decision:** group multiple file blobs under one visual-note record. **Reason:** PDF and editable source belong together. **Consequence:** archive exports include file bytes and may be large.
+1. **Keep React, TypeScript and Vite.** The first app already used them, and a rewrite would cost study days.
+2. **One log that is only added to.** If answers can't be changed, history and progress can't disagree. Everything else is worked out from the log.
+3. **The log has its own database, `gate-os-study-db`.** The first app's database stays exactly as it is, so going back to the old version is always possible.
+4. **An answer is saved when you say how sure you are, before the solution opens.** Closing the page afterwards can't lose it. Its id comes from the visit, so a double click can't save it twice.
+5. **Opening a past question is also logged.** A question can be unseen only once, and later proof needs unseen questions.
+6. **"I can't explain this yet" stays a gap for that visit,** even if you understand it after reading. Reading is not evidence.
+7. **Restoring a backup only adds.** For a record in both places, the newer one stays. So a wrong file can't wipe anything.
+8. **The place in a session is only a bookmark,** kept in localStorage. Losing it loses no answer.
+9. **Topics are files, not code.** They can arrive and change without a change to the app.
+10. **Moving pictures are drawn from facts,** worked out by `src/domain/schedules.ts` or by the script that made the topic. A test compares the two.
+11. **The Figtree font is a file in the app** (free licence, 19 KB). No page depends on a font server, and it works offline. No new library was added.
+12. **Aptitude is left out.** Sandeep is confident in it and chose the technical subjects only (26 December 2026).
+13. **2025 Set 1, 2025 Set 2 and 2026 Set 2 stay unopened on the Coverage page.** They are for full mocks from 24 January.

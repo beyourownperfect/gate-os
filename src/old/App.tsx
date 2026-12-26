@@ -35,7 +35,6 @@ import {
 } from './domain/study';
 import {
   addRecord,
-  clearAllStudyData,
   createId,
   deleteAssetsByIds,
   deleteQuestionTransactional,
@@ -47,8 +46,6 @@ import {
   putRecord,
   saveQuestionScreenshots,
 } from './data/db';
-import { exportBackup, restoreBackup } from './data/backup';
-import { loadSampleStudyData } from './data/seedSample';
 import { Layout } from './components/Layout';
 import { Toast } from './components/ui/Toast';
 import { TopicFormDialog } from './components/TopicFormDialog';
@@ -879,71 +876,6 @@ export default function App() {
     await refresh();
   };
 
-  // --- Backup / Restore / Clear ---
-  const handleExportBackup = async () => {
-    try {
-      const payload = await exportBackup();
-      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `gate-os-backup-${todayKey()}.json`;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      await updateSettings({ lastBackupAt: nowIso() });
-      showToast('Backup exported');
-    } catch (err) {
-      setStorageError(err instanceof Error ? err.message : 'Could not export backup.');
-    }
-  };
-
-  const handleRestoreBackup = async (file: File) => {
-    try {
-      const raw = JSON.parse(await file.text());
-      const ok = window.confirm('Restore this backup and replace all current local records?');
-      if (!ok) return;
-      await restoreBackup(raw);
-      setActiveTopicId(null);
-      setActiveQuestionId(null);
-      await refresh();
-      showToast('Backup restored');
-    } catch (err) {
-      setStorageError(err instanceof Error ? err.message : 'Could not restore backup.');
-    }
-  };
-
-  const handleLoadSampleData = async () => {
-    const ok = window.confirm(
-      'Replace current study records with sample GATE CSE data for testing? Default subjects and settings will be kept.',
-    );
-    if (!ok) return;
-    try {
-      await loadSampleStudyData();
-      setActiveTopicId(null);
-      setActiveQuestionId(null);
-      await refresh();
-      showToast('Sample data loaded');
-    } catch (err) {
-      setStorageError(err instanceof Error ? err.message : 'Could not load sample data.');
-    }
-  };
-
-  const handleClearAllStudyData = async () => {
-    const ok = window.confirm(
-      'Permanently clear ALL topics, notes, questions, attempts, mistakes, cards, and screenshots? Default subjects and settings will be kept.',
-    );
-    if (!ok) return;
-    try {
-      await clearAllStudyData();
-      setActiveTopicId(null);
-      setActiveQuestionId(null);
-      await refresh();
-      showToast('All study data cleared');
-    } catch (err) {
-      setStorageError(err instanceof Error ? err.message : 'Could not clear study data.');
-    }
-  };
-
   // Global Ctrl+V capture: active only when no dialog, session, or text input is focused.
   useEffect(() => {
     const anyDialogOpen = topicDialog.open || noteDialog.open || questionDialog.open || Boolean(activeSession);
@@ -1192,10 +1124,6 @@ export default function App() {
         data={data}
         onUpdateExamDate={(examDate) => updateSettings({ examDate })}
         onUpdateTheme={(theme) => updateSettings({ theme })}
-        onExportBackup={handleExportBackup}
-        onRestoreBackup={handleRestoreBackup}
-        onLoadSampleData={handleLoadSampleData}
-        onClearAllStudyData={handleClearAllStudyData}
       />
     );
   }

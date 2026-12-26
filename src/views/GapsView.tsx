@@ -1,0 +1,71 @@
+// One gap list for all topics. Copy it once a week and send it in one message.
+import { useEffect, useRef, useState } from 'react';
+import { loadTopic } from '../data/topics';
+import { gapLines, gapText } from '../domain/gaps';
+import { countSteps, topicState } from '../domain/log';
+import type { Topic } from '../domain/topic';
+import { useStudy } from '../useStudy';
+
+export function GapsView() {
+  const { log, topics, record } = useStudy();
+  const [files, setFiles] = useState<Record<string, Topic>>({});
+  const [failed, setFailed] = useState<string[]>([]);
+  const [copied, setCopied] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  const used = topics.filter((t) => log.some((e) => e.topic === t.id && e.kind !== 'opened'));
+  useEffect(() => {
+    for (const t of used) {
+      loadTopic(t.id).then((f) => setFiles((all) => ({ ...all, [t.id]: f }))).catch(() => setFailed((names) => [...new Set([...names, t.name])]));
+    }
+  }, [topics, used.length]);
+
+  const parts = used.filter((t) => files[t.id]).map((t) => {
+    const state = topicState(log, t.id), steps = files[t.id].steps;
+    return { id: t.id, name: t.name, state, counts: countSteps(steps, state.results), lines: gapLines(steps, state) };
+  }).filter((p) => p.lines.length > 0);
+  const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
+  const text = gapText(today, parts.map((p) => ({ ...p, lines: p.lines.map((l) => l.text) })));
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied('Copied.');
+    } catch {
+      box.current?.select();
+      setCopied(document.execCommand('copy') ? 'Copied.' : 'The text is selected. Press Ctrl+C to copy it.');
+    }
+  };
+  return (
+    <main className="page">
+      <h1>My gaps</h1>
+      {failed.length > 0 && <p role="alert" className="alert">These topics did not load, so their gaps are missing here: {failed.join(', ')}. Reload the page.</p>}
+      {parts.length === 0 ? (
+        <p className="big">Nothing is open yet. Missed questions, unsure answers and saved doubts collect here.</p>
+      ) : (
+        <>
+          <p className="big">Everything still open, in all topics. Copy it once a week and send it to Claude in one message.</p>
+          <div className="row"><button className="btn go" onClick={() => void copy()}>Copy the list</button><span role="status">{copied}</span></div>
+          {parts.map((p) => (
+            <section key={p.id}>
+              <h2>{p.name}</h2>
+              <ul className="gap-list">
+                {p.lines.map((l) => (
+                  <li key={l.step}>
+                    <p>{l.text}</p>
+                    <div className="row">
+                      <a className="btn small" href={`#/topic/${p.id}/session/${l.step}`}>Open this step</a>
+                      {p.state.doubts[l.step] && (
+                        <button className="btn small" onClick={() => void record({ kind: 'doubt', topic: p.id, step: l.step, attempt: crypto.randomUUID(), text: '' })}>My doubt is cleared</button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <details className="fold"><summary>See it as text</summary><div><textarea ref={box} readOnly rows={12} value={text} aria-label="Your gaps as text" /></div></details>
+        </>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,16 @@
+[
+ {
+  "id": "transactions",
+  "name": "Transactions",
+  "subject": "Databases",
+  "lines": [
+   "Transactions and concurrency control"
+  ],
+  "version": 1,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "First version: from ACID to strict schedules. Locks and timestamps come in a second session.",
+  "explain": 19,
+  "solve": 14
+ }
+]
