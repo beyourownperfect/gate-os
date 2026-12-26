@@ -69,5 +69,19 @@
   "change": "New topic: tables, keys, foreign keys and functional dependencies. 18 past questions in full, 22 short answers.",
   "explain": 25,
   "solve": 18
+ },
+ {
+  "id": "normal-forms",
+  "name": "Normal forms",
+  "subject": "Databases",
+  "lines": [
+   "Normal forms"
+  ],
+  "version": 1,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "New topic: 1NF to BCNF. 13 past questions in full, 4 short answers.",
+  "explain": 16,
+  "solve": 13
  }
 ]
