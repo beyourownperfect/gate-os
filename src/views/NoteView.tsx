@@ -11,7 +11,7 @@ type Part = SayStep | NumStep;
 function NotePart({ topicId, topic, part: s, n }: { topicId: string; topic: Topic; part: Part; n: number }) {
   const used = topic.steps.filter((x) => x.k === 'pyq' && x.needs.includes(s.id));
   return (
-    <article id={`note-${s.id}`}>
+    <article id={`note-${s.id}`} data-marks={s.id}>
       <h3><span>{n}</span>{s.q}</h3>
       {s.k === 'say' ? (
         <>

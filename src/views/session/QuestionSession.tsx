@@ -4,6 +4,7 @@ import { NoteBody } from '../../components/NoteBody';
 import { Pictures } from '../../components/pictures/Pictures';
 import { pictureUrl } from '../../data/topics';
 import { grade } from '../../domain/log';
+import { TESTS } from '../../domain/marks';
 import { answerText, asList, LETTERS, type PastQuestionStep, type SayStep } from '../../domain/topic';
 import { Solution } from './Solution';
 import type { StepProps } from './types';
@@ -43,7 +44,7 @@ function LearnIdeas({ topicId, ideas, draft, setDraft }: { topicId: string; idea
       ) : (
         <>
           <Pictures step={idea} />
-          <div className="note"><NoteBody topic={topicId} step={idea} /></div>
+          <div className="note" data-marks={idea.id}><NoteBody topic={topicId} step={idea} /></div>
           <button className="btn go" onClick={() => setDraft({ closed: true })}>Close it and let me explain</button>
         </>
       )}
@@ -146,9 +147,9 @@ export function QuestionSession({ step: s, topicId, topic, draft, setDraft, answ
   return (
     <>
       {question}
-      <div className="note">
+      <div className="note" data-marks={s.id}>
         <h2>{head}</h2>
-        <p><strong>What it really tests:</strong> {s.see}</p>
+        <p><strong>{TESTS}</strong> {s.see}</p>
         <ol className="steps">{s.steps.slice(0, shown).map((t, i) => <li key={i}><p>{t}</p></li>)}</ol>
         {!whole && <div className="row"><button className="btn go" onClick={() => setDraft({ shown: shown + 1 })}>Next step</button><span className="soft">Try to say it before you open it.</span></div>}
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { keepForOffline, loadTopic } from '../data/topics';
 import type { Topic } from '../domain/topic';
+import { Highlighter } from '../components/Highlighter';
 import { CorrectionsView } from './CorrectionsView';
 import { MattersView } from './MattersView';
 import { NoteView } from './NoteView';
@@ -31,6 +32,7 @@ export function TopicView({ id, tab = 'session', step }: { id: string; tab?: str
         : tab === 'matters' && topic.matters ? <MattersView topicId={id} topic={topic} />
           : tab === 'corrections' ? <CorrectionsView topic={topic} />
             : <SessionView key={id} topicId={id} topic={topic} wanted={step} />}
+      <Highlighter topicId={id} />
     </>
   );
 }

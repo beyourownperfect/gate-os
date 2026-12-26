@@ -2,9 +2,11 @@
 import { NoteBody, TAG } from '../../components/NoteBody';
 import { Pictures } from '../../components/pictures/Pictures';
 import type { SayStep } from '../../domain/topic';
+import { useStudy } from '../../useStudy';
 import type { StepProps } from './types';
 
 export function SaySession({ step: s, topicId, state, draft, setDraft, answer, next }: StepProps<SayStep>) {
+  const { log } = useStudy();
   if (!draft.open) {
     return (
       <>
@@ -30,11 +32,12 @@ export function SaySession({ step: s, topicId, state, draft, setDraft, answer, n
       <span className="kind">{TAG[s.tag]}</span>
       <h1>{s.q}</h1>
       <Pictures step={s} />
-      <div className="note"><NoteBody topic={topicId} step={s} /></div>
+      <div className="note" data-marks={s.id}><NoteBody topic={topicId} step={s} /></div>
+      {!log.some((e) => e.kind === 'mark') && <p className="soft">Want to remember a line? Select it and choose Highlight.</p>}
       {draft.cannot ? (
         <>
           <h2>Cover these points when you explain it</h2>
-          <ul>{s.pts.map((p) => <li key={p}>{p}</li>)}</ul>
+          <ul data-marks={s.id}>{s.pts.map((p) => <li key={p}>{p}</li>)}</ul>
           <div className="row"><button className="btn go" onClick={() => void finish()}>Continue</button><span>It comes back as a gap, so you can explain it without the note.</span></div>
         </>
       ) : (

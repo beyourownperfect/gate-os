@@ -19,7 +19,7 @@ export function NumberSession({ step: s, topicId, topic, draft, setDraft, answer
         }} />
       ) : (
         <>
-          <div className="note">
+          <div className="note" data-marks={s.id}>
             <h2>{right ? `Correct: ${s.ans}` : `The answer is ${s.ans}. You had ${draft.value}.`}</h2>
             <Paragraphs lines={s.work} />
             <img src={pictureUrl(topicId, s.wimg)} alt="Your worked drawing" />

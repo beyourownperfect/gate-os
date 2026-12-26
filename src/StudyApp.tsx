@@ -5,11 +5,12 @@ import { StudyProvider, useStudyData } from './useStudy';
 import { BackupView } from './views/BackupView';
 import { CoverageView } from './views/CoverageView';
 import { GapsView } from './views/GapsView';
+import { HighlightsView } from './views/HighlightsView';
 import { NewsView } from './views/NewsView';
 import { RoadmapView } from './views/RoadmapView';
 import { TopicView } from './views/TopicView';
 
-const PAGES = [['', 'Roadmap'], ['gaps', 'My gaps'], ['coverage', 'Coverage'], ['news', 'What changed'], ['backup', 'Backup']];
+const PAGES = [['', 'Roadmap'], ['gaps', 'My gaps'], ['highlights', 'Highlights'], ['coverage', 'Coverage'], ['news', 'What changed'], ['backup', 'Backup']];
 
 // Light or dark follows the device until you choose.
 function useTheme() {
@@ -27,6 +28,7 @@ function useTheme() {
 function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
   if (page === 'topic' && id) return <TopicView key={id} id={id} tab={tab} step={step} />;
   if (page === 'gaps') return <GapsView />;
+  if (page === 'highlights') return <HighlightsView />;
   if (page === 'coverage') return <CoverageView />;
   if (page === 'news') return <NewsView />;
   if (page === 'backup') return <BackupView />;

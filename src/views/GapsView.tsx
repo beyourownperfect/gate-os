@@ -12,7 +12,7 @@ export function GapsView() {
   const [failed, setFailed] = useState<string[]>([]);
   const [copied, setCopied] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
-  const used = topics.filter((t) => log.some((e) => e.topic === t.id && e.kind !== 'opened'));
+  const used = topics.filter((t) => log.some((e) => e.topic === t.id && ['answer', 'cause', 'doubt'].includes(e.kind)));
   useEffect(() => {
     for (const t of used) {
       loadTopic(t.id).then((f) => setFiles((all) => ({ ...all, [t.id]: f }))).catch(() => setFailed((names) => [...new Set([...names, t.name])]));

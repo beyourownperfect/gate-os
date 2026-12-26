@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { NumberAnswer } from '../../components/NumberAnswer';
 import { Paragraphs } from '../../components/NoteBody';
 import { Pictures } from '../../components/pictures/Pictures';
+import { WHEN_NOT, WHY_IT_WORKS } from '../../domain/marks';
 import { LETTERS, type PastQuestionStep, type Variation } from '../../domain/topic';
 
 function ChangeOneThing({ change: c, given, onAnswer }: { change: Variation; given?: number; onAnswer: (n: number) => void }) {
@@ -38,7 +39,7 @@ interface Props {
 export function Solution({ step: s, right, mine, variation, onVariation, children }: Props) {
   const [quick, whyItWorks, whenNot] = s.fast;
   return (
-    <div className="solution">
+    <div className="solution" data-marks={s.id}>
       <section>
         <h3>Write it like this</h3>
         <div className="work">{s.work.map(([line, reason], i) => <div key={i}><p>{line}</p><p className="soft">{reason}</p></div>)}</div>
@@ -46,8 +47,8 @@ export function Solution({ step: s, right, mine, variation, onVariation, childre
       <section className="fast">
         <h3>The fast way in the exam</h3>
         <p className="big">{quick}</p>
-        <p><strong>Why it works:</strong> {whyItWorks}</p>
-        <p><strong>When not to use it:</strong> {whenNot}</p>
+        <p><strong>{WHY_IT_WORKS}</strong> {whyItWorks}</p>
+        <p><strong>{WHEN_NOT}</strong> {whenNot}</p>
       </section>
       <Pictures step={s} />
       <section>

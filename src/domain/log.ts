@@ -36,7 +36,11 @@ export interface Cause extends EntryBase {
 // The latest text wins. An empty text clears the doubt.
 export interface Doubt extends EntryBase { kind: 'doubt'; text: string }
 
-export type LogEntry = Opened | NotLearned | Answered | Cause | Doubt;
+// Highlights in the notes, see marks.ts. `text` is the whole paragraph, `from` and `to` are places in it.
+export interface Marked extends EntryBase { kind: 'mark' | 'unmark'; text: string; from: number; to: number }
+export interface Recalled extends EntryBase { kind: 'remembered' | 'notYet'; text: string }
+
+export type LogEntry = Opened | NotLearned | Answered | Cause | Doubt | Marked | Recalled;
 
 export type Result = 'ok' | 'again' | 'gap';
 

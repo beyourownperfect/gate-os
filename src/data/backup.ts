@@ -17,12 +17,15 @@ export async function makeBackup(db: IDBDatabase): Promise<FullBackup> {
   return { ...old, version: 3, studyLog: await readLog(db) };
 }
 
-const KINDS = ['opened', 'notLearned', 'answer', 'cause', 'doubt'];
+const KINDS = ['opened', 'notLearned', 'answer', 'cause', 'doubt', 'mark', 'unmark', 'remembered', 'notYet'];
+const RANGE_KINDS = ['mark', 'unmark'], TEXT_KINDS = [...RANGE_KINDS, 'remembered', 'notYet', 'doubt'];
 
 function checkLog(raw: unknown): LogEntry[] {
   if (!Array.isArray(raw)) throw new Error('The study log in this backup is damaged. Nothing was restored.');
   for (const e of raw) {
-    const good = e && ['id', 'at', 'topic', 'step', 'attempt'].every((k) => typeof e[k] === 'string') && KINDS.includes(e.kind);
+    const good = e && ['id', 'at', 'topic', 'step', 'attempt'].every((k) => typeof e[k] === 'string') && KINDS.includes(e.kind)
+      && (!TEXT_KINDS.includes(e.kind) || typeof e.text === 'string')
+      && (!RANGE_KINDS.includes(e.kind) || (Number.isInteger(e.from) && Number.isInteger(e.to)));
     if (!good) throw new Error('An entry in this backup is damaged. Nothing was restored.');
   }
   return raw as LogEntry[];
