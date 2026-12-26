@@ -63,7 +63,7 @@
    "Relational model and integrity constraints",
    "Normal forms"
   ],
-  "version": 1,
+  "version": 2,
   "added": "2026-12-26",
   "updated": "2026-12-26",
   "change": "New topic: tables, keys, foreign keys and functional dependencies. 18 past questions in full, 22 short answers.",
