@@ -42,8 +42,10 @@ def check(entry, topic, keys, step_ids, waiting, coverage):
             if key is None:
                 yield f'{name}: this question is not in questions.json'
             else:
-                if not s.get('opts') and ':' not in key:
-                    key = f'{key}:{key}'
+                if not s.get('opts'):
+                    # A number, or a range such as 6:6. The index writes some numbers as 0.00
+                    low, _, high = key.partition(':')
+                    key = f'{float(low):g}:{float(high or low):g}'
                 if key != answer(s):
                     yield f'{name}: the answer is {answer(s)}, but the key says {key}'
             if not s.get('img') and not s.get('ask'):
