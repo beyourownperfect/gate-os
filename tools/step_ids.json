@@ -94,8 +94,8 @@
  "boolean-algebra": [
   "gates",
   "xor",
-  "xorlaws",
   "2-4.4.23",
+  "xorlaws",
   "2-4.4.27",
   "2-4.4.26",
   "2-4.4.24",
