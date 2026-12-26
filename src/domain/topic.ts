@@ -127,8 +127,6 @@ export interface Topic {
   subject: string;
   topic: string;
   noteLead?: string;
-  checked: string;
-  uncovered: string;
   matters?: {
     lead: string;
     counts: Array<[string, number, number]>;

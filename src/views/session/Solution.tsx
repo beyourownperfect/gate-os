@@ -64,8 +64,7 @@ export function Solution({ step: s, right, mine, variation, onVariation, childre
       </section>
       <section><h3>The general rule</h3><p>{s.rule}</p></section>
       <section>
-        <h3>From the discussion</h3>
-        <p>{s.talk || 'Claude could not open this discussion, so nothing here comes from it.'}</p>
+        {s.talk && <><h3>From the discussion</h3><p>{s.talk}</p></>}
         <a href={s.url} target="_blank" rel="noopener">Open it on GATE Overflow</a>
       </section>
       <ChangeOneThing change={s.change} given={variation} onAnswer={onVariation} />

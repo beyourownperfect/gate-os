@@ -1,6 +1,6 @@
 """Checks every topic in public/topics. A change with a broken topic must not be published.
 Usage: python3 tools/check_topics.py"""
-import os, re
+import json, os, re
 
 from coverage import HERE, PUBLIC, make, number, read
 from syllabus import S
@@ -51,6 +51,9 @@ def check(entry, topic, keys, step_ids, waiting, coverage):
         for fig in s.get('fig', []):
             if re.search(r'<script|<foreignObject|\son\w+=|javascript:', fig['svg'], re.I):
                 yield f'{name}: a drawing contains code'
+    # The app is for studying. How a topic was made belongs in the project, not in the app.
+    for word in re.findall(r'Claude|screenshot|your PDF|Overflow PDF|\bI (?:read|drew|ran|drafted)\b', json.dumps(topic, ensure_ascii=False)):
+        yield f'{entry["id"]}: the text says "{word}", which is about making the topic'
     for n in set(pictures(topic)):
         if not os.path.exists(os.path.join(PUBLIC, 'topics', entry['id'], 'img', f'{n}.png')):
             yield f"{entry['id']}: picture {n}.png is missing"

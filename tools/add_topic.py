@@ -32,7 +32,9 @@ def main():
     target = os.path.join(PUBLIC, 'topics', name)
     shutil.rmtree(target, ignore_errors=True)
     os.makedirs(os.path.join(target, 'img'))
-    shutil.copyfile(os.path.join(args.folder, 'topic.json'), os.path.join(target, 'topic.json'))
+    # What was checked and what is still to come is for the people who make the topic, so it stays out of the app.
+    with open(os.path.join(target, 'topic.json'), 'w', encoding='utf-8') as f:
+        json.dump({k: v for k, v in topic.items() if k not in ('checked', 'uncovered')}, f, ensure_ascii=False, separators=(',', ':'))
     for n in set(check_topics.pictures(topic)):
         shutil.copyfile(os.path.join(args.folder, 'img', f'{n}.png'), os.path.join(target, 'img', f'{n}.png'))
 

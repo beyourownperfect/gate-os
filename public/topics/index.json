@@ -1,17 +1,17 @@
 [
  {
-  "id": "transactions",
-  "name": "Transactions",
-  "subject": "Databases",
+  "id": "arrays",
+  "name": "Arrays",
+  "subject": "Data Structures",
   "lines": [
-   "Transactions and concurrency control"
+   "Arrays"
   ],
-  "version": 3,
+  "version": 5,
   "added": "2026-12-26",
   "updated": "2026-12-26",
-  "change": "A review by a GATE teacher: a few rules are now exact, and long questions no longer get cut off on a phone.",
-  "explain": 19,
-  "solve": 14
+  "change": "Clearer wording.",
+  "explain": 21,
+  "solve": 12
  },
  {
   "id": "linked-lists",
@@ -20,25 +20,25 @@
   "lines": [
    "Linked lists"
   ],
-  "version": 3,
+  "version": 4,
   "added": "2026-12-26",
   "updated": "2026-12-26",
-  "change": "A review by a GATE teacher: a few rules are now exact, and long questions no longer get cut off on a phone.",
+  "change": "Clearer wording.",
   "explain": 10,
   "solve": 10
  },
  {
-  "id": "arrays",
-  "name": "Arrays",
-  "subject": "Data Structures",
+  "id": "transactions",
+  "name": "Transactions",
+  "subject": "Databases",
   "lines": [
-   "Arrays"
+   "Transactions and concurrency control"
   ],
   "version": 4,
   "added": "2026-12-26",
   "updated": "2026-12-26",
-  "change": "Four more past questions, from 2019 to 2022, with the ideas they need. A review by a GATE teacher made some notes clearer.",
-  "explain": 21,
-  "solve": 12
+  "change": "Clearer wording.",
+  "explain": 19,
+  "solve": 14
  }
 ]

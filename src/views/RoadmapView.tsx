@@ -1,22 +1,20 @@
 // The first screen: a real GATE paper, filled with what you have solved. Longer bars carry more marks.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { loadCoverage, loadTopic } from '../data/topics';
+import { loadCoverage } from '../data/topics';
 import type { AptitudeLine, Coverage } from '../domain/coverage';
-import { answersByQuestion, countSteps, grade, topicState, type Counts } from '../domain/log';
+import { answersByQuestion, countSteps, topicState, type Counts } from '../domain/log';
 import { LOCKED_PAPERS, pageOf, papersOf, QUESTIONS, questionPages, standOf, topicsOf, type LineProgress, type Paper, type PaperTopic, type Stand } from '../domain/paper';
 import { daysUntil, EXAM_DAY, shortName, studiedOnce } from '../domain/roadmap';
-import { questionNumber, type Step, type TopicEntry } from '../domain/topic';
+import { questionNumber, type TopicEntry } from '../domain/topic';
+import { AnswerMark } from '../components/AnswerMark';
 import { useStudy } from '../useStudy';
+import { useTopicSteps } from '../useTopicSteps';
 
 interface Session { entry: TopicEntry; counts: Counts; started: boolean; finished: boolean; lastAt: string }
 
 // How far each session is, read from the log.
 function useSessions(): { sessions: Session[]; pages: Map<string, string> } {
-  const { topics, log } = useStudy();
-  const [steps, setSteps] = useState<Record<string, Step[]>>({});
-  useEffect(() => {
-    for (const t of topics) loadTopic(t.id).then((file) => setSteps((s) => ({ ...s, [t.id]: file.steps }))).catch(() => undefined);
-  }, [topics]);
+  const { topics, log } = useStudy(), steps = useTopicSteps();
   const pages = useMemo(() => questionPages(steps), [steps]);
   const sessions = topics.map((entry) => {
     const mine = log.filter((e) => e.topic === entry.id && e.kind === 'answer');
@@ -148,9 +146,6 @@ function PaperView({ coverage }: { coverage: Coverage }) {
 
 const Lock = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7Zm2 0h4V5a2 2 0 0 0-4 0Z" /></svg>;
 
-// What your latest answer to a question was, wherever you gave it.
-const ANSWERED = { ok: ['✓', 'ok', 'right and sure'], again: ['?', '', 'right, but not sure or with help'], gap: ['✗', 'gap', 'missed'] };
-
 interface TilesProps {
   title: string; from: number; to: number; paper: Paper; here: Array<Stand | null>; trying: string[];
   pages: Map<string, string>; answers: ReturnType<typeof answersByQuestion>; onOpen: (index: number) => void;
@@ -164,11 +159,10 @@ function Tiles({ title, from, to, paper, here, trying, pages, answers, onOpen }:
           const i = from + k;
           if (!q) return <div key={i}><strong>{i + 1}</strong><span>Not in the 2027 syllabus</span></div>;
           const stand = here[i]!, tryingOn = stand !== 'solved' && trying.includes(q.line), answer = answers.get(questionNumber(q.url));
-          const [sign, style, said] = answer ? ANSWERED[grade(answer)] : [];
           return (
             <a key={i} href={pageOf(q, pages)} className={tryingOn ? 'is-trying' : `is-${stand}`} data-question={i} onClick={() => onOpen(i)}
-              aria-label={`Question ${i + 1}, ${shortName(q.line)}, ${tryingOn ? 'trying it on' : STAND[stand]}${said ? `. Your last answer: ${said}` : ''}`}>
-              <strong>{i + 1}</strong><span>{shortName(q.line)}</span>{sign && <b className={`answered ${style}`}>{sign}</b>}
+              aria-label={`Question ${i + 1}, ${shortName(q.line)}, ${tryingOn ? 'trying it on' : STAND[stand]}`}>
+              <strong>{i + 1}</strong><span>{shortName(q.line)}</span>{answer && <AnswerMark answer={answer} />}
             </a>
           );
         })}
@@ -216,7 +210,7 @@ function Choose({ topics, most, paperIndex, trying, gain, sessions, onToggle }: 
       </ul>
       {fitting.length > FIRST_ROWS && <button className="link" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${fitting.length} topics`}</button>}
       {session ? <a className="btn" href={`#/topic/${session.entry.id}`}>{session.started ? 'Continue' : 'Start'} {session.entry.name.toLowerCase()}</a>
-        : chosen.length > 0 && <p><strong>There is no session for {chosen.length === 1 ? shortName(chosen[0].line) : 'these'} yet.</strong> Ask Claude for one in your project.</p>}
+        : chosen.length > 0 && <p><strong>There is no session for {chosen.length === 1 ? shortName(chosen[0].line) : 'these'} yet.</strong> You can solve {chosen.length === 1 ? 'its' : 'their'} past questions on the Syllabus page.</p>}
     </section>
   );
 }
@@ -260,7 +254,7 @@ function Aptitude({ lines }: { lines: AptitudeLine[] }) {
           <li key={l.line}>
             <div><h3>{l.line}</h3><p>Most often: {l.often.join(', ')}</p></div>
             <Weight value={paper(l)} most={paper(rows[0])}>{count(paper(l), 'question')}</Weight>
-            <a className="btn small" href={`#/coverage/${l.line}`} aria-label={`See the questions, ${l.line}`}>See questions</a>
+            <a className="btn small" href={`#/syllabus/${l.line}`} aria-label={`See the questions, ${l.line}`}>See questions</a>
           </li>
         ))}
       </ul>
