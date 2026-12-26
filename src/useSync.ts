@@ -1,6 +1,6 @@
 // When to sync: on opening, on coming back to the app, on coming online, and shortly after you answer something.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { connect, readConnection, saveConnection, sync } from './data/sync';
+import { connect, readConnection, saveConnection, sync, syncPictures } from './data/sync';
 
 const WAIT = 15_000; // after an answer, so that several answers go together
 
@@ -28,7 +28,9 @@ export function useSync(db: IDBDatabase | null, entries: number, reload: () => P
       do {
         again.current = false;
         const c = readConnection();
-        if (c && (await sync(db, c))) await reload();
+        if (!c) break;
+        if (await sync(db, c)) await reload();
+        if (await syncPictures(c)) await reload();
       } while (again.current);
       setLastAt(new Date());
       setProblem('');

@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry } from '../domain/log';
-import { connect, sync, type Connection } from '../data/sync';
+import { connect, sync, syncPictures, type Connection } from '../data/sync';
+import { addPictureFile, ownPicture, readKept } from '../data/ownPictures';
 import { addToLog, openStudyDb, readLog } from '../data/studyDb';
 
 const entry = (id: string, day = '2027-01-01'): LogEntry => ({ id, at: `${day}T10:00:00.000Z`, topic: 'arrays', step: 's', attempt: id, kind: 'doubt', text: `ধন্যবাদ → ${id}` });
@@ -11,12 +12,13 @@ let files: Map<string, { sha: string; content: string }>, isPrivate: boolean, on
 const answer = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
 function github(url: string, options: RequestInit = {}): Response {
   if (!online) throw new TypeError('Failed to fetch');
-  const path = url.replace('https://api.github.com', ''), name = path.split('/contents/log/')[1];
+  const path = url.replace('https://api.github.com', ''), name = path.split(/\/contents\/(?:log|pictures)\//)[1];
   calls.push(`${options.method ?? 'GET'} ${path}`);
   if ((options.headers as Record<string, string>).Authorization !== 'Bearer good') return answer(401);
   if (path === '/user') return answer(200, { login: 'me' });
   if (path === '/repos/me/gate-os-progress') return answer(200, { full_name: 'me/gate-os-progress', private: isPrivate });
   if (path.endsWith('/contents/log')) return files.size ? answer(200, [...files].map(([k, f]) => ({ name: k, sha: f.sha }))) : answer(404);
+  if (path.endsWith('/contents/pictures')) return files.size ? answer(200, [...files].map(([k, f]) => ({ name: k, sha: f.sha }))) : answer(404);
   if (options.method === 'PUT') {
     beforeWrite?.();
     const body = JSON.parse(options.body as string) as { content: string; sha?: string };
@@ -25,6 +27,7 @@ function github(url: string, options: RequestInit = {}): Response {
     return answer(200, { content: { sha: `sha${n}` } });
   }
   const file = files.get(name);
+  if (file && (options.headers as Record<string, string>).Accept.includes('raw')) return new Response(atob(file.content));
   return file ? answer(200, { ...file, encoding: 'base64' }) : answer(404);
 }
 
@@ -92,5 +95,36 @@ describe('syncing two devices', () => {
     await expect(connect('bad')).rejects.toThrow('no longer accepts');
     isPrivate = false;
     await expect(connect('good')).rejects.toThrow('is public');
+  });
+});
+
+describe('your original pictures', () => {
+  const picture = (letters: string) => `data:image/webp;base64,${letters}`;
+  const change = () => { indexedDB = new IDBFactory(); }; // the other device: it has no pictures of its own
+
+  it('reach the other device, and a newer file replaces them there', async () => {
+    const one = indexedDB;
+    await addPictureFile(JSON.stringify({ arrays: { mem: picture('AAAA') } }));
+    expect(await syncPictures(onLaptop)).toBe(false);
+    change();
+    expect(await syncPictures(onPhone)).toBe(true);
+    expect((await readKept())[0].pictures.mem).toBe(picture('AAAA'));
+    calls = [];
+    expect(await syncPictures(onPhone)).toBe(false);
+    expect(calls).toHaveLength(1);
+    const two = indexedDB;
+    indexedDB = one;
+    await addPictureFile(JSON.stringify({ arrays: { mem: picture('BBBB') } }));
+    await syncPictures(onLaptop);
+    indexedDB = two;
+    expect(await syncPictures(onPhone)).toBe(true);
+    expect(ownPicture('arrays', 'mem')).toBe(picture('BBBB'));
+  });
+
+  it('refuses a file that holds anything else', async () => {
+    change();
+    for (const bad of ['no', '{}', '[]', '{"arrays":{}}', '{"arrays":{"mem":"https://example.com/a.png"}}', '{"arrays":{"mem":"data:image/svg+xml;base64,AAAA"}}', '{"../x":{"mem":"data:image/png;base64,AAAA"}}'])
+      await expect(addPictureFile(bad)).rejects.toThrow('Nothing was changed');
+    expect(await readKept()).toEqual([]);
   });
 });

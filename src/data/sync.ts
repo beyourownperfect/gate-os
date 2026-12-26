@@ -1,8 +1,10 @@
 // Keeps the study log the same on your phone and laptop, through a private repository in your own GitHub account.
 // The repository holds one file per day: log/2026-12-26.json. The log is only added to, so two devices never disagree:
 // syncing a day means that both sides end up with every entry that either of them had. Nothing is ever removed.
+// Your original pictures go along, one file per topic: pictures/arrays.json.
 import { mergeLogs, type LogEntry } from '../domain/log';
 import { checkLog } from './backup';
+import { checkPictures, keep, readKept } from './ownPictures';
 import { addToLog, readLog } from './studyDb';
 
 export const SYNC_REPO = 'gate-os-progress';
@@ -11,7 +13,7 @@ const KEY = 'gateos-sync';
 const TRIES = 4;
 
 // `days` remembers what a day looked like after its last sync, so that an unchanged day is not downloaded again.
-export interface Connection { key: string; repo: string; days: Record<string, { sha: string; entries: number }> }
+export interface Connection { key: string; repo: string; days: Record<string, { sha: string; entries: number }>; pictures?: Record<string, string> }
 
 export function readConnection(): Connection | null {
   try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Connection | null; } catch { return null; }
@@ -21,11 +23,11 @@ export function saveConnection(c: Connection | null) {
   else localStorage.removeItem(KEY);
 }
 
-async function ask(key: string, path: string, options: RequestInit = {}): Promise<Response> {
+async function ask(key: string, path: string, options: RequestInit = {}, accept = 'application/vnd.github+json'): Promise<Response> {
   let response: Response;
   try {
     // no-store: otherwise the browser may answer with a list that is a minute old.
-    response = await fetch(API + path, { ...options, cache: 'no-store', headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json' } });
+    response = await fetch(API + path, { ...options, cache: 'no-store', headers: { Authorization: `Bearer ${key}`, Accept: accept } });
   } catch {
     throw new Error('GitHub could not be reached. Your answers are safe on this device and will sync later.');
   }
@@ -117,4 +119,35 @@ export async function sync(db: IDBDatabase, c: Connection): Promise<number> {
     added += await syncDay(db, c, day, entries);
   }
   return added;
+}
+
+// Pictures are not merged. A file that you just added on this device wins, otherwise the one in the repository does.
+// GitHub keeps every earlier version. Returns whether this device got new pictures.
+export async function syncPictures(c: Connection): Promise<boolean> {
+  const folder = `/repos/${c.repo}/contents/pictures`, list = await ask(c.key, folder);
+  if (!list.ok && list.status !== 404) throw failed(list);
+  const files = list.ok ? ((await list.json()) as Array<{ name: string; sha: string }>) : [];
+  const remote = new Map(files.filter((f) => /^[a-z0-9-]+\.json$/.test(f.name)).map((f) => [f.name.slice(0, -5), f.sha]));
+  const seen = { ...c.pictures };
+  const done = (topic: string, sha: string) => { seen[topic] = sha; c.pictures = seen; saveConnection(c); };
+  let changed = false;
+  const mine = new Map((await readKept()).map((k) => [k.topic, k]));
+  for (const [topic, k] of mine) {
+    if (!k.fresh && remote.has(topic)) continue;
+    const r = await ask(c.key, `${folder}/${topic}.json`, { method: 'PUT', body: JSON.stringify({ message: `Pictures for ${topic}`, content: toBase64(JSON.stringify(k.pictures)), sha: remote.get(topic) }) });
+    if (!r.ok) throw failed(r); // still fresh, so the next sync tries again
+    done(topic, ((await r.json()) as { content: { sha: string } }).content.sha);
+    await keep(topic, k.pictures, false);
+    remote.delete(topic);
+  }
+  for (const [topic, sha] of remote) {
+    if (mine.has(topic) && seen[topic] === sha) continue;
+    // "raw", because the usual answer leaves out the content of a file over 1 MB.
+    const r = await ask(c.key, `${folder}/${topic}.json`, {}, 'application/vnd.github.raw+json');
+    if (!r.ok) throw failed(r);
+    await keep(topic, checkPictures(await r.json()), false);
+    done(topic, sha);
+    changed = true;
+  }
+  return changed;
 }

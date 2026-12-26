@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { makeBackup, restoreFullBackup } from '../data/backup';
+import { PicturesSection } from './PicturesSection';
 import { SyncSection } from './SyncSection';
 import { useStudy } from '../useStudy';
 
@@ -51,6 +52,7 @@ export function BackupView() {
       </div>
       <p role="status">{message}</p>
       <SyncSection />
+      <PicturesSection />
       <section>
         <h2>What restoring does</h2>
         <p>It only adds. Answers from the file join the ones already here. Backups from your first GateOS app work too.</p>
