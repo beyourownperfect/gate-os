@@ -43,7 +43,7 @@ function Line({ line }: { line: CoverageLine }) {
 
 const KIND = { paper: 'GATE CSE', locked: 'Kept unseen for a mock', extra: 'Another paper, extra practice' };
 
-function Aptitude({ lines }: { lines: AptitudeLine[] }) {
+function Aptitude({ lines, wanted }: { lines: AptitudeLine[]; wanted?: string }) {
   const opened = useOpened();
   const count = (qs: AptitudeQuestion[], kind: AptitudeQuestion['kind']) => qs.filter((q) => q.kind === kind).length;
   const all = lines.flatMap((l) => l.questions);
@@ -53,7 +53,7 @@ function Aptitude({ lines }: { lines: AptitudeLine[] }) {
       <p>The last 12 years, 2015 to 2026: {count(all, 'paper')} questions from GATE CSE papers and {count(all, 'extra')} from other papers. {count(all, 'locked')} more stay closed until their mock. Aptitude is not counted in the numbers above.</p>
       <p className="soft">Short answers are not written yet. Until then, each question opens on GATE Overflow.</p>
       {lines.map((l) => (
-        <details key={l.line} className="coverage-line">
+        <details key={l.line} id={l.line} className="coverage-line" open={l.line === wanted}>
           <summary><strong>{l.line}</strong><span className="soft">{l.questions.length} questions</span></summary>
           <ul>{l.questions.map((q) => (
             <li key={q.id}>{q.kind === 'locked' ? <span>{q.ref}</span> : <a href={q.url} target="_blank" rel="noopener" onClick={() => opened(q.url)}>{q.ref}</a>}<span>{KIND[q.kind]}</span></li>
@@ -80,10 +80,12 @@ function Papers({ papers }: { papers: Coverage['papers'] }) {
   );
 }
 
-export function CoverageView() {
+export function CoverageView({ wanted }: { wanted?: string }) {
   const [c, setC] = useState<Coverage | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => { loadCoverage().then(setC).catch(() => setFailed(true)); }, []);
+  // The first screen links to one aptitude list, for example #/coverage/Verbal aptitude
+  useEffect(() => { if (c && wanted) document.getElementById(wanted)?.scrollIntoView(); }, [c, wanted]);
   if (!c) return <main className="page"><p>{failed ? 'The coverage list did not load. Reload the page to try again.' : 'Loading…'}</p></main>;
   const all = tally(c.lines.flatMap((l) => l.questions));
   const subjects = [...new Set(c.lines.map((l) => l.subject))];
@@ -95,7 +97,7 @@ export function CoverageView() {
       {subjects.map((s) => (
         <section key={s}><h2>{s}</h2>{c.lines.filter((l) => l.subject === s).map((l) => <Line key={l.line} line={l} />)}</section>
       ))}
-      <Aptitude lines={c.aptitude} />
+      <Aptitude lines={c.aptitude} wanted={wanted} />
       <Papers papers={c.papers} />
       <p className="soft">Counted by a script from the GATE Overflow PDFs and the topic files on {c.made}. Which label belongs to which syllabus line is Claude's reading.</p>
     </main>

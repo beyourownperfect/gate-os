@@ -29,7 +29,7 @@ function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
   if (page === 'topic' && id) return <TopicView key={id} id={id} tab={tab} step={step} />;
   if (page === 'gaps') return <GapsView />;
   if (page === 'highlights') return <HighlightsView />;
-  if (page === 'coverage') return <CoverageView />;
+  if (page === 'coverage') return <CoverageView wanted={id} />;
   if (page === 'news') return <NewsView />;
   if (page === 'backup') return <BackupView />;
   return <RoadmapView />;

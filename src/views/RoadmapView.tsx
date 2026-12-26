@@ -1,16 +1,17 @@
-// The first screen: one next step on top, then everything that is left.
-import { useEffect, useState } from 'react';
+// The first screen: a real GATE paper, filled with what you have solved. Bigger names carry more marks.
+import { useEffect, useMemo, useState } from 'react';
 import { loadCoverage, loadTopic } from '../data/topics';
+import type { AptitudeLine, Coverage } from '../domain/coverage';
 import { countSteps, topicState, type Counts } from '../domain/log';
-import type { Coverage, CoverageLine } from '../domain/coverage';
-import { daysUntil, EXAM_DAY, ROADMAP, studiedOnce, type RoadmapSubject } from '../domain/roadmap';
+import { papersOf, QUESTIONS, standOf, topicsOf, type LineProgress, type Paper, type PaperTopic, type Stand } from '../domain/paper';
+import { daysUntil, EXAM_DAY, shortName, studiedOnce } from '../domain/roadmap';
 import type { Step, TopicEntry } from '../domain/topic';
 import { useStudy } from '../useStudy';
 
-interface Progress { entry: TopicEntry; counts: Counts; steps: Step[]; started: boolean; finished: boolean; lastAt: string }
+interface Session { entry: TopicEntry; counts: Counts; started: boolean; finished: boolean; lastAt: string }
 
-// How far each topic is, read from the log.
-function useProgress(): Progress[] {
+// How far each session is, read from the log.
+function useSessions(): Session[] {
   const { topics, log } = useStudy();
   const [steps, setSteps] = useState<Record<string, Step[]>>({});
   useEffect(() => {
@@ -20,88 +21,230 @@ function useProgress(): Progress[] {
     const mine = log.filter((e) => e.topic === entry.id && e.kind === 'answer');
     const list = steps[entry.id] ?? [], results = topicState(log, entry.id).results;
     return {
-      entry, steps: list, started: mine.length > 0, lastAt: mine.at(-1)?.at ?? '',
+      entry, started: mine.length > 0, lastAt: mine.at(-1)?.at ?? '',
       counts: list.length ? countSteps(list, results) : { explained: 0, toExplain: entry.explain, solved: 0, toSolve: entry.solve },
       finished: list.length > 0 && list.every((s) => results[s.id] === 'ok'),
     };
   });
 }
 
-const progressText = (c: Counts) => `Explained ${c.explained} of ${c.toExplain}, solved ${c.solved} of ${c.toSolve}`;
+const linesOf = (s: Session) => s.entry.lines.map((l) => `${s.entry.subject}: ${l}`);
 
-// Finish what is open, the latest first. Otherwise take the next topic in roadmap order.
-function chooseNext(all: Progress[]): Progress | undefined {
-  const order = (p: Progress) => ROADMAP.findIndex((s) => s.parts.includes(p.entry.subject));
-  const open = all.filter((p) => !p.finished);
-  return open.filter((p) => p.started).sort((a, b) => b.lastAt.localeCompare(a.lastAt))[0] ?? [...open].sort((a, b) => order(a) - order(b))[0];
+function progressByLine(sessions: Session[]): Map<string, LineProgress> {
+  const all = new Map<string, LineProgress>();
+  for (const s of sessions) {
+    for (const line of linesOf(s)) {
+      const before = all.get(line);
+      all.set(line, { started: s.started || Boolean(before?.started), finished: s.finished && before?.finished !== false });
+    }
+  }
+  return all;
 }
 
-function LineRow({ line, topics }: { line: CoverageLine; topics: Progress[] }) {
-  const recent = line.questions.filter((q) => q.recent).length;
-  const asked = line.questions.length ? `${recent} past questions since 2016` : 'No past question yet';
-  return (
-    <li>
-      <div><strong>{line.line}</strong><span className="soft">{asked}</span></div>
-      {topics.length ? topics.map((p) => (
-        <a key={p.entry.id} className={`btn small ${p.finished ? '' : 'go'}`} href={`#/topic/${p.entry.id}`}>
-          {p.started ? (p.finished ? 'Open' : 'Continue') : 'Start'} {p.entry.name.toLowerCase()}
-        </a>
-      )) : <span className={studiedOnce(line.subject, line.line) ? 'state once' : 'state'}>{studiedOnce(line.subject, line.line) ? 'Studied once, needs recovery' : 'Not started'}</span>}
-      {topics.map((p) => <span key={p.entry.id} className="soft wide-line">{progressText(p.counts)}</span>)}
-    </li>
-  );
-}
-
-function SubjectRow({ subject: s, coverage, progress, open }: { subject: RoadmapSubject; coverage: Coverage; progress: Progress[]; open: boolean }) {
-  const lines = coverage.lines.filter((l) => s.parts.includes(l.subject) && !l.line.startsWith('Not named'));
-  const ready = progress.filter((p) => s.parts.includes(p.entry.subject)).length;
-  return (
-    <details className="subject" open={open}>
-      <summary>
-        <strong>{s.name}</strong><span>{s.when}</span><span>{s.marks} marks</span><span>{s.hours} h</span>
-        <span className="soft">{ready ? `${ready} ${ready === 1 ? 'session' : 'sessions'} ready` : s.note}</span>
-      </summary>
-      <ul>{lines.map((l) => (
-        <LineRow key={l.subject + l.line} line={l} topics={progress.filter((p) => p.entry.subject === l.subject && p.entry.lines.includes(l.line))} />
-      ))}</ul>
-    </details>
-  );
-}
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const STAND: Record<Stand, string> = { new: 'not started', started: 'studied before or started', solved: 'solved' };
+const KEYS: Array<[string, string]> = [['is-new', 'Not started'], ['is-started', 'Studied before, or started'], ['is-solved', 'Solved here'], ['is-trying', 'Trying it on']];
+const nameSize = (marks: number) => (marks >= 2 ? 'large' : marks >= 1 ? 'mid' : 'small');
 
 export function RoadmapView() {
-  const progress = useProgress();
   const [coverage, setCoverage] = useState<Coverage | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => { loadCoverage().then(setCoverage).catch(() => setFailed(true)); }, []);
-  const next = chooseNext(progress), days = daysUntil(EXAM_DAY, new Date());
-  const firstOpen = next && ROADMAP.find((s) => s.parts.includes(next.entry.subject));
+  if (!coverage) return <main className="page"><p>{failed ? 'The roadmap did not load. Reload the page to try again.' : 'Loading the roadmap…'}</p></main>;
+  return <PaperView coverage={coverage} />;
+}
+
+function PaperView({ coverage }: { coverage: Coverage }) {
+  const sessions = useSessions();
+  const papers = useMemo(() => papersOf(coverage), [coverage]);
+  const topics = useMemo(() => topicsOf(coverage, papers), [coverage, papers]);
+  const [at, setAt] = useState(() => papers.findIndex((p) => p.name === '2024 Set 1'));
+  // Ticking a topic only shows what it would add. It is never saved and never counts as progress.
+  const [trying, setTrying] = useState<string[]>([]);
+  const [picked, setPicked] = useState<number | null>(null);
+  const toggle = (line: string) => { setTrying((all) => (all.includes(line) ? all.filter((x) => x !== line) : [...all, line])); setPicked(null); };
+
+  const progress = progressByLine(sessions), paper = papers[at];
+  const stands = (p: Paper) => p.questions.map((q) => q && standOf(q, progress.get(q.line), studiedOnce(q.line)));
+  const solved = (p: Paper) => stands(p).filter((s) => s === 'solved').length;
+  const withTrying = (p: Paper) => { const s = stands(p); return p.questions.filter((q, i) => q && (s[i] === 'solved' || trying.includes(q.line))).length; };
+  const here = stands(paper), done = solved(paper), would = withTrying(paper), begun = here.filter((s) => s === 'started').length;
+  // A topic leaves the list when all its questions in these papers are solved, or its sessions are finished and it was never asked here.
+  const openLines = new Set(papers.flatMap((p) => { const s = stands(p); return p.questions.flatMap((q, i) => (q && s[i] !== 'solved' ? [q.line] : [])); }));
+  const left = topics.filter((t) => openLines.has(t.line) || (!t.perPaper.some(Boolean) && !progress.get(t.line)?.finished));
+  const days = daysUntil(EXAM_DAY, new Date());
+
   return (
     <main>
-      <section className="hero">
+      <section className="paper-top">
         <div>
-          {next ? (
-            <>
-              <span className="kind">{next.started ? 'Continue where you stopped' : 'Next step'}</span>
-              <h1>{next.entry.name}</h1>
-              <p>{next.started ? `${progressText(next.counts)}.` : `${next.entry.subject}. ${next.entry.explain} ideas to explain and ${next.entry.solve} questions to solve.`}</p>
-              <a className="btn go" href={`#/topic/${next.entry.id}`}>{next.started ? 'Continue the session' : 'Start the session'}</a>
-            </>
-          ) : (
-            <>
-              <h1>Every session here is done for today</h1>
-              <p>New topics appear on the roadmap as soon as they are made.</p>
-              <a className="btn go" href="#/gaps">Look at my gaps</a>
-            </>
-          )}
+          {days > 0 && <span className="left">{count(days, 'day')} to 6 February</span>}
+          <h1>GATE {paper.name}: {would > done ? `from ${done} to ${would}` : done} of {QUESTIONS} questions covered</h1>
+          {begun > 0 && <p>{done > 0 && 'Another '}{count(begun, 'question')} {begun === 1 ? 'is' : 'are'} on topics you studied before or started here.</p>}
         </div>
-        {days > 0 && <p className="days"><strong>{days}</strong> {days === 1 ? 'day' : 'days'} to 6 February</p>}
+        <div>
+          <strong id="papers">Try another real paper</strong>
+          <div className="papers-row" role="group" aria-labelledby="papers">
+            {papers.map((p, i) => (
+              <button key={p.name} aria-pressed={i === at} aria-label={`GATE ${p.name}, ${solved(p)} of ${QUESTIONS} covered`} title={`GATE ${p.name}`} onClick={() => { setAt(i); setPicked(null); }}>
+                <i><b className="trying" style={{ height: `${(withTrying(p) / QUESTIONS) * 100}%` }} /><b style={{ height: `${(solved(p) / QUESTIONS) * 100}%` }} /></i>
+                <span>'{String(p.year).slice(2)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
-      <section className="page">
-        <h2>Roadmap to 23 January</h2>
-        <p className="soft">Marks are averages for 2024 to 2026. Hours are estimates for the core of each subject.</p>
-        {coverage ? ROADMAP.map((s) => <SubjectRow key={s.name} subject={s} coverage={coverage} progress={progress} open={s === firstOpen} />)
-          : <p>{failed ? 'The roadmap did not load. Reload the page to try again.' : 'Loading the roadmap…'}</p>}
-      </section>
+      <div className="paper-body">
+        <div>
+          <div className="keys">{KEYS.map(([style, name]) => <span key={style}><i className={style} />{name}</span>)}</div>
+          <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...{ paper, here, topics, trying, picked }} onPick={setPicked} />
+          <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...{ paper, here, topics, trying, picked }} onPick={setPicked} />
+        </div>
+        <div className="side">
+          <Choose topics={left} paperIndex={at} trying={trying} gain={would - done} sessions={sessions} onToggle={toggle} />
+          {picked !== null && paper.questions[picked] && (
+            <Picked index={picked} paper={paper} stand={here[picked]!} topic={topics.find((t) => t.line === paper.questions[picked]!.line)!}
+              progress={progress.get(paper.questions[picked]!.line)} paperIndex={at} trying={trying} sessions={sessions} onToggle={toggle} onClose={() => setPicked(null)} />
+          )}
+          <Sessions sessions={sessions} />
+          <p className="soft">Covered means you solved the topic here, every step sure and without help, and that question is in it. It doesn't promise you would get it right in the exam. Only a timed mock shows that, so both 2025 papers and 2026 Set 2 stay locked.</p>
+        </div>
+      </div>
+      <Aptitude lines={coverage.aptitude} />
     </main>
+  );
+}
+
+interface TilesProps {
+  title: string; from: number; to: number; paper: Paper; here: Array<Stand | null>;
+  topics: PaperTopic[]; trying: string[]; picked: number | null; onPick: (index: number | null) => void;
+}
+function Tiles({ title, from, to, paper, here, topics, trying, picked, onPick }: TilesProps) {
+  const pickedLine = picked === null ? null : paper.questions[picked]?.line;
+  return (
+    <section>
+      <h2>{title}</h2>
+      <div className={from ? 'tiles tall' : 'tiles'}>
+        {paper.questions.slice(from, to).map((q, k) => {
+          const i = from + k;
+          if (!q) return <div key={i}><strong>{i + 1}</strong><span>Not in the 2027 syllabus</span></div>;
+          const stand = here[i]!, tryingOn = stand !== 'solved' && trying.includes(q.line);
+          const marks = topics.find((t) => t.line === q.line)?.marks ?? 0;
+          return (
+            <button key={i} className={tryingOn ? 'is-trying' : `is-${stand}`} aria-pressed={q.line === pickedLine}
+              aria-label={`Question ${i + 1}, ${shortName(q.line)}, ${tryingOn ? 'trying it on' : STAND[stand]}`} onClick={() => onPick(picked === i ? null : i)}>
+              <strong>{i + 1}</strong><span className={nameSize(marks)}>{shortName(q.line)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+const FIRST_ROWS = 6;
+
+interface ChooseProps { topics: PaperTopic[]; paperIndex: number; trying: string[]; gain: number; sessions: Session[]; onToggle: (line: string) => void }
+function Choose({ topics, paperIndex, trying, gain, sessions, onToggle }: ChooseProps) {
+  const [subject, setSubject] = useState(''), [all, setAll] = useState(false);
+  const fitting = topics.filter((t) => !subject || t.subject === subject);
+  const rows = topics.filter((t) => (all ? fitting : fitting.slice(0, FIRST_ROWS)).includes(t) || trying.includes(t.line));
+  const chosen = topics.filter((t) => trying.includes(t.line));
+  const session = sessions.find((s) => !s.finished && linesOf(s).some((l) => trying.includes(l)));
+  const subjects = [...new Set(topics.map((t) => t.subject))].sort();
+  return (
+    <section className="choose">
+      <h2>{chosen.length ? `${chosen.length === 1 ? 'This topic adds' : `These ${chosen.length} topics add`} ${count(gain, 'question')}` : 'Choose what to learn next'}</h2>
+      <p>{chosen.length ? 'The yellow in every paper above is what you would gain. It is only a preview.' : 'The bigger the name, the more marks it carries. Tick any topic and watch the paper fill up.'}</p>
+      <label>Subject
+        <select value={subject} onChange={(e) => { setSubject(e.target.value); setAll(false); }}>
+          <option value="">All 12 subjects</option>
+          {subjects.map((s) => <option key={s}>{s}</option>)}
+        </select>
+      </label>
+      <ul>
+        {rows.map((t) => {
+          const on = trying.includes(t.line), here = t.perPaper[paperIndex], ready = sessions.some((s) => !s.finished && linesOf(s).includes(t.line));
+          return (
+            <li key={t.line}>
+              <button aria-pressed={on} onClick={() => onToggle(t.line)}>
+                <i aria-hidden="true">{on && '✓'}</i>
+                <span>
+                  <strong style={{ fontSize: `${(15 + t.marks * 3.4).toFixed(1)}px` }}>{shortName(t.line)}</strong>
+                  <b>{t.marks < 0.1 ? 'under 0.1' : t.marks.toFixed(1)} marks</b>, {here ? `${count(here, 'question')} here` : 'not in this paper'}{ready ? ', session ready' : studiedOnce(t.line) ? ', studied before' : ''}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {fitting.length > FIRST_ROWS && <button className="link" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${fitting.length} topics`}</button>}
+      {session ? <a className="btn" href={`#/topic/${session.entry.id}`}>{session.started ? 'Continue' : 'Start'} {session.entry.name.toLowerCase()}</a>
+        : chosen.length > 0 && <p><strong>There is no session for {chosen.length === 1 ? shortName(chosen[0].line) : 'these'} yet.</strong> Ask Claude for one in your project.</p>}
+    </section>
+  );
+}
+
+interface PickedProps {
+  index: number; paper: Paper; stand: Stand; topic: PaperTopic; progress?: LineProgress; paperIndex: number;
+  trying: string[]; sessions: Session[]; onToggle: (line: string) => void; onClose: () => void;
+}
+function Picked({ index, paper, stand, topic: t, progress, paperIndex, trying, sessions, onToggle, onClose }: PickedProps) {
+  const session = sessions.find((s) => linesOf(s).includes(t.line));
+  const inSession = ['full', 'short'].includes(paper.questions[index]!.status);
+  let text = 'You have not started it.';
+  if (stand === 'solved') text = 'You solved it here.';
+  else if (progress?.finished) text = 'You finished its session, but this question needs a part that is not made yet.';
+  else if (progress?.started) text = 'You have started it here.';
+  else if (stand === 'started') text = 'You studied it before.';
+  return (
+    <section className="picked-topic" aria-label="The question you picked">
+      <div><span>Question {index + 1}, {t.subject}</span><h2>{shortName(t.line)}</h2></div>
+      <p>{count(t.perPaper[paperIndex], 'question')} in this paper and {t.perPaper.reduce((a, b) => a + b, 0)} across all {t.perPaper.length}. {text}{session && !inSession && !progress?.finished && ' This very question is not in the session yet.'}</p>
+      <div className="row">
+        {session && <a className="btn small go" href={`#/topic/${session.entry.id}`}>Open {session.entry.name.toLowerCase()}</a>}
+        {stand !== 'solved' && <button className="btn small" onClick={() => onToggle(t.line)}>{trying.includes(t.line) ? 'Take it out' : 'Try it on this paper'}</button>}
+        <button className="btn small" onClick={onClose}>Close</button>
+      </div>
+    </section>
+  );
+}
+
+// What you can open now, the one you used last on top.
+function Sessions({ sessions }: { sessions: Session[] }) {
+  const order = [...sessions].sort((a, b) => Number(a.finished) - Number(b.finished) || b.lastAt.localeCompare(a.lastAt));
+  return (
+    <section className="sessions">
+      <h2>Your sessions</h2>
+      <ul>
+        {order.map((s) => (
+          <li key={s.entry.id}>
+            <a href={`#/topic/${s.entry.id}`}>
+              <span><strong>{s.entry.name}</strong><span className="soft">Explained {s.counts.explained} of {s.counts.toExplain}, solved {s.counts.solved} of {s.counts.toSolve}</span></span>
+              <span>{s.finished ? 'Open' : s.started ? 'Continue' : 'Start'}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Aptitude({ lines }: { lines: AptitudeLine[] }) {
+  const rows = lines.map((l) => ({ name: l.line, n: l.questions.filter((q) => q.kind === 'paper').length })).sort((a, b) => b.n - a.n);
+  const locked = lines.flatMap((l) => l.questions).filter((q) => q.kind === 'locked').length;
+  return (
+    <section className="apart">
+      <div>
+        <h2>Aptitude, on its own</h2>
+        <p>Worth 15 marks. It is kept apart, so it never adds to the {QUESTIONS} questions above.</p>
+        <p>GATE CSE questions from the last 12 years, 2015 to 2026. The {locked} in the locked papers wait for your mocks.</p>
+      </div>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.name}><a href={`#/coverage/${r.name}`}><strong style={{ fontSize: `${Math.round(16 + r.n * 0.2)}px` }}>{r.name}</strong><span>{count(r.n, 'question')}</span></a></li>
+        ))}
+      </ul>
+    </section>
   );
 }
