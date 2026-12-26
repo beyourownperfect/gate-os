@@ -3,7 +3,7 @@ It puts every past question on its syllabus line, then looks in the topic files 
 questions.json is the index of the three GATE Overflow PDFs: number, label, paper, link and answer key. It holds no question text."""
 import collections, datetime, json, os, re
 
-from syllabus import CHAPTER, OUT, S, SKIPPED, VOLUME
+from syllabus import APTITUDE, APTITUDE_FROM, CHAPTER, OUT, S, VOLUME
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUBLIC = os.path.join(HERE, '..', 'public')
@@ -80,6 +80,21 @@ def papers(questions):
     } for name, (subject, aptitude) in sorted(found.items())}
 
 
+def short_ref(q):
+    return q['ref'].replace(' | ', ', ').replace('Question: ', 'Question ')
+
+
+def aptitude(questions, line):
+    """The aptitude questions of the last 12 years, newest first. Other papers are extra practice."""
+    rows = {name: [] for name in S[APTITUDE]}
+    for q in sorted(questions, key=year, reverse=True):
+        subject, name = line[q['id']]
+        if subject == APTITUDE and year(q) >= APTITUDE_FROM:
+            kind = 'locked' if q['ref'].startswith(LOCKED) else 'paper' if q['ref'].startswith('GATE CSE') else 'extra'
+            rows[name].append({'id': q['id'], 'ref': short_ref(q), 'url': q['url'], 'kind': kind})
+    return [{'line': name, 'questions': qs} for name, qs in rows.items()]
+
+
 def make():
     questions = read(HERE, 'questions.json')
     topics = [read(PUBLIC, 'topics', t['id'], 'topic.json') for t in read(PUBLIC, 'topics', 'index.json')]
@@ -89,12 +104,13 @@ def make():
     for q in sorted(questions, key=year, reverse=True):
         n = number(q['url'])
         status = 'full' if n in full else 'short' if n in short else 'missing' if is_recent(q) else 'extra'
-        row = {'id': q['id'], 'ref': q['ref'].replace(' | ', ', ').replace('Question: ', 'Question '), 'recent': is_recent(q), 'url': q['url'], 'status': status}
+        row = {'id': q['id'], 'ref': short_ref(q), 'recent': is_recent(q), 'url': q['url'], 'status': status}
         if status == 'missing' and q['ref'].startswith(LOCKED):
             row['locked'] = True
         rows.setdefault(line[q['id']], []).append(row)
     return {'made': datetime.date.today().strftime('%-d %B %Y'),
-            'lines': [{'subject': s, 'line': name, 'questions': qs} for (s, name), qs in rows.items() if s not in SKIPPED],
+            'lines': [{'subject': s, 'line': name, 'questions': qs} for (s, name), qs in rows.items() if s != APTITUDE],
+            'aptitude': aptitude(questions, line),
             'papers': papers(questions)}
 
 

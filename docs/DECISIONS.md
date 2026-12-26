@@ -13,7 +13,7 @@ One line on what, one on why. Newest last.
 9. **Topics are files, not code.** They can arrive and change without a change to the app.
 10. **Moving pictures are drawn from facts,** worked out by `src/domain/schedules.ts` or by the script that made the topic. A test compares the two.
 11. **The Figtree font is a file in the app** (free licence, 19 KB). No page depends on a font server, and it works offline. No new library was added.
-12. **Aptitude is left out.** Sandeep is confident in it and chose the technical subjects only (26 December 2026).
+12. **Aptitude is a section of its own, with the last 12 years only** (Sandeep, 26 December 2026). It is never mixed into the 12 subjects, the paper view or readiness, so it can't hide a gap there.
 13. **2025 Set 1, 2025 Set 2 and 2026 Set 2 stay unopened on the Coverage page.** They are for full mocks from 24 January.
 14. **A highlight is saved as the paragraph's text and a place in it,** not as a place on the page. So it shows in the session and in the full note, and is found again by its words after a note is edited. If the words are gone, it stays in the list with the old text.
 15. **The browser paints the highlights** (CSS Custom Highlight API). The app adds nothing to the page that React made, so the two can't get in each other's way.

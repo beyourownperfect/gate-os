@@ -1,18 +1,23 @@
 // Proof that nothing is missed: every syllabus line and every past question, with the gaps in red.
 import { useEffect, useState } from 'react';
 import { loadCoverage } from '../data/topics';
-import { tally, type Coverage, type CoverageLine, type CoverageQuestion } from '../domain/coverage';
+import { tally, type AptitudeLine, type AptitudeQuestion, type Coverage, type CoverageLine, type CoverageQuestion } from '../domain/coverage';
 import { questionNumber } from '../domain/topic';
 import { useStudy } from '../useStudy';
 
 const STATUS = { full: 'Solved in full', short: 'Short answer', missing: 'Missing', extra: 'Older or another paper, not in a topic yet' };
 
-function Question({ q }: { q: CoverageQuestion }) {
+// Opening a question from this page counts as having seen it.
+function useOpened() {
   const { record } = useStudy();
-  const opened = () => void record({ kind: 'opened', topic: 'coverage', step: '', attempt: crypto.randomUUID(), question: questionNumber(q.url) });
+  return (url: string) => void record({ kind: 'opened', topic: 'coverage', step: '', attempt: crypto.randomUUID(), question: questionNumber(url) });
+}
+
+function Question({ q }: { q: CoverageQuestion }) {
+  const opened = useOpened();
   return (
     <li className={q.status}>
-      {q.locked ? <span>{q.ref}</span> : <a href={q.url} target="_blank" rel="noopener" onClick={opened}>{q.ref}</a>}
+      {q.locked ? <span>{q.ref}</span> : <a href={q.url} target="_blank" rel="noopener" onClick={() => opened(q.url)}>{q.ref}</a>}
       <span>{STATUS[q.status]}{q.locked && '. Kept unseen for a mock'}</span>
     </li>
   );
@@ -36,11 +41,34 @@ function Line({ line }: { line: CoverageLine }) {
   );
 }
 
+const KIND = { paper: 'GATE CSE', locked: 'Kept unseen for a mock', extra: 'Another paper, extra practice' };
+
+function Aptitude({ lines }: { lines: AptitudeLine[] }) {
+  const opened = useOpened();
+  const count = (qs: AptitudeQuestion[], kind: AptitudeQuestion['kind']) => qs.filter((q) => q.kind === kind).length;
+  const all = lines.flatMap((l) => l.questions);
+  return (
+    <section>
+      <h2>Aptitude</h2>
+      <p>The last 12 years, 2015 to 2026: {count(all, 'paper')} questions from GATE CSE papers and {count(all, 'extra')} from other papers. {count(all, 'locked')} more stay closed until their mock. Aptitude is not counted in the numbers above.</p>
+      <p className="soft">Short answers are not written yet. Until then, each question opens on GATE Overflow.</p>
+      {lines.map((l) => (
+        <details key={l.line} className="coverage-line">
+          <summary><strong>{l.line}</strong><span className="soft">{l.questions.length} questions</span></summary>
+          <ul>{l.questions.map((q) => (
+            <li key={q.id}>{q.kind === 'locked' ? <span>{q.ref}</span> : <a href={q.url} target="_blank" rel="noopener" onClick={() => opened(q.url)}>{q.ref}</a>}<span>{KIND[q.kind]}</span></li>
+          ))}</ul>
+        </details>
+      ))}
+    </section>
+  );
+}
+
 function Papers({ papers }: { papers: Coverage['papers'] }) {
   return (
     <section>
       <h2>Is every past question on the list?</h2>
-      <p>Each GATE CSE paper has 55 technical questions. They were looked up one by one. Aptitude is left out, as you decided.</p>
+      <p>Each GATE CSE paper has 55 technical questions. They were looked up one by one. The 10 aptitude questions are in their own section above.</p>
       <div className="wide"><table className="papers">
         <thead><tr><th>Paper</th><th>Technical questions</th><th>Not in the PDFs</th></tr></thead>
         <tbody>{Object.entries(papers).map(([name, p]) => {
@@ -67,6 +95,7 @@ export function CoverageView() {
       {subjects.map((s) => (
         <section key={s}><h2>{s}</h2>{c.lines.filter((l) => l.subject === s).map((l) => <Line key={l.line} line={l} />)}</section>
       ))}
+      <Aptitude lines={c.aptitude} />
       <Papers papers={c.papers} />
       <p className="soft">Counted by a script from the GATE Overflow PDFs and the topic files on {c.made}. Which label belongs to which syllabus line is Claude's reading.</p>
     </main>

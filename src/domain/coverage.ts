@@ -18,7 +18,10 @@ export interface PaperCheck {
   aptitude: number;
   aptitudeNotFound: number[];
 }
-export interface Coverage { made: string; lines: CoverageLine[]; papers: Record<string, PaperCheck> }
+// Aptitude, 2015 to 2026. A section of its own: it never counts in the 12 subjects.
+export interface AptitudeQuestion { id: string; ref: string; url: string; kind: 'paper' | 'locked' | 'extra' }
+export interface AptitudeLine { line: string; questions: AptitudeQuestion[] }
+export interface Coverage { made: string; lines: CoverageLine[]; aptitude: AptitudeLine[]; papers: Record<string, PaperCheck> }
 
 export interface Tally { full: number; short: number; missing: number; extra: number; recent: number; all: number }
 

@@ -1,4 +1,4 @@
-// The order of study, from the build plan of 26 December 2026. Aptitude is left out: Sandeep is confident in it.
+// The order of study, from the build plan of 26 December 2026. Aptitude has its own section on the Coverage page.
 // marks: average for 2024 to 2026 from the ProSyllabus count, because GATE does not publish them.
 // hours: Claude's estimate for the core of the subject, not a measurement.
 

@@ -77,5 +77,6 @@ OUT = {'Compiler Design': 'Assembler|Linker|Macros', 'Computer Networks': 'Arp|I
 CHAPTER = {'3-1': 'Combinatorics: counting, recurrences, generating functions', '3-2': 'Graphs: connectivity, matching, colouring',
  '3-3': 'Propositional and first order logic', '3-4': 'Sets, relations, functions, partial orders, lattices', '3-5': 'Calculus', '3-6': 'Linear algebra',
  '3-7': 'Probability and statistics', '3-8': 'Analytical aptitude', '3-9': 'Quantitative aptitude', '3-10': 'Spatial aptitude', '3-11': 'Verbal aptitude'}
-# Sandeep, 26 Dec 2026: technical subjects only. Aptitude stays in the past-question list and in the locked papers, but no topics are made for it.
-SKIPPED = {'General Aptitude'}
+# Sandeep, 26 Dec 2026: aptitude is a section of its own, with the last 12 years only (2015 to 2026). It never counts in the 12 subjects.
+APTITUDE = 'General Aptitude'
+APTITUDE_FROM = 2015

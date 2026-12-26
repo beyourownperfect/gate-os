@@ -78,7 +78,7 @@ def main():
     for entry in index:
         problems += check(entry, read(PUBLIC, 'topics', entry['id'], 'topic.json'), keys, step_ids, waiting, coverage)
     saved = read(PUBLIC, 'coverage.json')
-    if (saved['lines'], saved['papers']) != (coverage['lines'], coverage['papers']):
+    if any(saved.get(part) != coverage[part] for part in ('lines', 'aptitude', 'papers')):
         problems.append('public/coverage.json is out of date. Run python3 tools/coverage.py')
     print('\n'.join(problems) or f'{len(index)} topics are fine.')
     return bool(problems)
