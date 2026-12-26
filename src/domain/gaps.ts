@@ -1,61 +1,76 @@
-// The weekly gap list: everything still open, as short lines of text. No AI is used.
-// A line leaves the list by itself once the step is answered well. A doubt stays until it is cleared.
+// The gap list: everything still open. No AI is used.
+// A gap leaves the list by itself once the step is answered well. A doubt stays until it is cleared.
 
-import type { Counts, TopicState } from './log';
+import type { Counts, Result, TopicState } from './log';
 import { keyText, type OfficialQuestion } from './officialAnswer';
 import { answerText, letters, type Step } from './topic';
 
-const LABEL = { gap: 'Missed.', again: 'Right, but not sure or with help.' };
+export type GapKind = 'missed' | 'unsure' | 'doubt';
 
-const mineAndKey = (mine: string, sure: boolean | null, key: string) => `I answered ${mine}${sure ? ' and was sure' : ''}. The answer is ${key}.`;
-
-export function gapLines(steps: Step[], state: TopicState): Array<{ step: string; text: string }> {
-  return steps.flatMap((s) => {
-    const result = state.results[s.id], doubt = state.doubts[s.id];
-    if (result !== 'gap' && result !== 'again' && !doubt) return [];
-    const line = [s.q.replace(/[.?]*$/, (end) => (end.includes('?') ? '?' : '.'))];
-    if (result === 'again') line.push(LABEL.again);
-    if (result === 'gap') {
-      line.push(s.k === 'say' ? 'I could not explain all of it.' : LABEL.gap);
-      const answer = state.answers[s.id], cause = state.causes[s.id];
-      if (answer && !answer.right && s.k !== 'say') {
-        const mine = s.k === 'pyq' && s.opts ? letters(answer.answer ?? []) : String(answer.answer);
-        line.push(mineAndKey(mine, answer.sure, answerText(s)));
-      }
-      const broke = cause?.brokeAt && steps.find((x) => x.id === cause.brokeAt);
-      if (broke) line.push(`Broke at: ${broke.q}`);
-      if (cause?.why.trim()) line.push(`Why: ${cause.why.trim()}`);
-    }
-    if (doubt) line.push(`Doubt: ${doubt}`);
-    return [{ step: s.id, text: line.join(' ') }];
-  });
+export interface Gap {
+  step: string;
+  title: string;
+  about?: string; // the syllabus topic, for a question from a paper
+  kind: GapKind;
+  explain?: boolean; // an idea to explain, not a question to solve
+  mine?: string; // the wrong answer that was given
+  sure?: boolean;
+  key?: string; // the right answer
+  broke?: string; // the idea that broke down
+  why?: string;
+  doubt?: string;
 }
 
-// The same for questions answered from a paper, where only the official answer is known.
-export function paperGapLines(questions: Record<string, OfficialQuestion>, state: TopicState): Array<{ step: string; text: string }> {
-  return Object.keys({ ...state.results, ...state.doubts }).flatMap((number) => {
-    const q = questions[number], result = state.results[number], doubt = state.doubts[number], answer = state.answers[number];
-    if (!q || ((!result || result === 'ok') && !doubt)) return [];
-    const line = [`${q.ref}.`], why = state.causes[number]?.why.trim();
-    if (result === 'again') line.push(LABEL.again);
-    if (result === 'gap') line.push(LABEL.gap);
-    if (answer && !answer.right) line.push(mineAndKey(Array.isArray(answer.answer) ? letters(answer.answer) : String(answer.answer), answer.sure, keyText(q)));
-    if (why) line.push(`Why: ${why}`);
-    if (doubt) line.push(`Doubt: ${doubt}`);
-    return [{ step: number, text: line.join(' ') }];
-  });
+const kindOf = (result: Result | undefined): GapKind => (result === 'gap' ? 'missed' : result === 'again' ? 'unsure' : 'doubt');
+export const GAP_LABEL: Record<GapKind, string> = { missed: 'Missed', unsure: 'Right, but not sure or with help', doubt: 'Saved doubt' };
+
+function gapOf(id: string, state: TopicState, about: Pick<Gap, 'title' | 'about' | 'explain'>, key: string, brokeName?: (idea: string) => string | undefined): Gap[] {
+  const result = state.results[id], doubt = state.doubts[id], answer = state.answers[id], cause = state.causes[id];
+  if (result !== 'gap' && result !== 'again' && !doubt) return [];
+  const gap: Gap = { step: id, ...about, kind: kindOf(result) };
+  if (result === 'gap') {
+    if (answer && !answer.right && !about.explain) {
+      gap.mine = Array.isArray(answer.answer) ? letters(answer.answer) : String(answer.answer);
+      gap.sure = Boolean(answer.sure);
+      gap.key = key;
+    }
+    gap.broke = (cause?.brokeAt && brokeName?.(cause.brokeAt)) || undefined;
+    gap.why = cause?.why.trim() || undefined;
+  }
+  if (doubt) gap.doubt = doubt;
+  return [gap];
+}
+
+export const topicGaps = (steps: Step[], state: TopicState): Gap[] =>
+  steps.flatMap((s) => gapOf(s.id, state, { title: s.q, explain: s.k === 'say' }, answerText(s), (idea) => steps.find((x) => x.id === idea)?.q));
+
+// The same for questions answered from a paper, where only the official answer is known. `about` gives each question's syllabus topic.
+export const paperGaps = (questions: Record<string, OfficialQuestion>, state: TopicState, about: Map<string, string>): Gap[] =>
+  Object.keys({ ...state.results, ...state.doubts }).filter((n) => questions[n])
+    .flatMap((n) => gapOf(n, state, { title: questions[n].ref, about: about.get(n) }, keyText(questions[n])));
+
+// One gap as a line of text.
+export function gapLine(g: Gap): string {
+  const line = [`${g.title}${g.about ? ` (${g.about})` : ''}`.replace(/[.?]*$/, (end) => (end.includes('?') ? '?' : '.'))];
+  if (g.kind === 'unsure') line.push(`${GAP_LABEL.unsure}.`);
+  if (g.kind === 'missed') line.push(g.explain ? 'I could not explain all of it.' : `${GAP_LABEL.missed}.`);
+  if (g.mine !== undefined) line.push(`I answered ${g.mine}${g.sure ? ' and was sure' : ''}. The answer is ${g.key}.`);
+  if (g.broke) line.push(`Broke at: ${g.broke}`);
+  if (g.why) line.push(`Why: ${g.why}`);
+  if (g.doubt) line.push(`Doubt: ${g.doubt}`);
+  return line.join(' ');
 }
 
 export const countsText = (c: Counts) => `Explained ${c.explained} of ${c.toExplain}, solved ${c.solved} of ${c.toSolve}.`;
 
 // One text for all topics, ready to paste into a message.
-export function gapText(date: string, topics: Array<{ name: string; summary: string; lines: string[] }>): string {
+export function gapText(date: string, topics: Array<{ name: string; summary: string; gaps: Gap[] }>): string {
   return [
     `My gaps, ${date}`,
-    ...topics.map(({ name, summary, lines }) =>
+    ...topics.map(({ name, summary, gaps }) =>
       [
         `${name}. ${summary}`,
-        ...lines.map((x, i) => `${i + 1}. ${x}`),
+        ...gaps.map((g, i) => `${i + 1}. ${gapLine(g)}`),
       ].join('\n'),
     ),
   ].join('\n\n');
