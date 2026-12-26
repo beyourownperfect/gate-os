@@ -5,8 +5,8 @@ export const Paragraphs = ({ lines }: { lines: string[] }) => <>{lines.map((t, i
 
 export const TAG = {
   yours: 'From your notes',
-  drafted: 'Drafted by Claude, please check',
-  part: 'From your notes, with parts drafted by Claude',
+  drafted: 'Not from your notes',
+  part: 'Partly from your notes',
 };
 
 // The note for one idea: drawings, text, code and corrections.

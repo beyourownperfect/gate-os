@@ -54,7 +54,7 @@ export function GapsView() {
         <p className="big">Nothing is open yet. Missed questions, unsure answers and saved doubts collect here.</p>
       ) : (
         <>
-          <p className="big">Everything still open, in all topics. Copy it once a week and send it to Claude in one message.</p>
+          <p className="big">Everything still open, in all topics. Once a week, copy the list and go through it.</p>
           <div className="row"><button className="btn go" onClick={() => void copy()}>Copy the list</button><span role="status">{copied}</span></div>
           {parts.map((p) => (
             <section key={p.id}>

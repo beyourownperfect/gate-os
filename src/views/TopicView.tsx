@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { keepForOffline, loadTopic } from '../data/topics';
 import type { Topic } from '../domain/topic';
 import { Highlighter } from '../components/Highlighter';
-import { CorrectionsView } from './CorrectionsView';
 import { MattersView } from './MattersView';
 import { NoteView } from './NoteView';
 import { SessionView } from './session/SessionView';
@@ -18,7 +17,7 @@ export function TopicView({ id, tab = 'session', step }: { id: string; tab?: str
   if (!topic) return <main className="page"><p>Loading your topic…</p></main>;
 
   const tabs = [
-    ['session', 'Session'], ['note', 'Full note'], ...(topic.matters ? [['matters', 'What matters']] : []), ['corrections', 'What Claude changed'],
+    ['session', 'Session'], ['note', 'Full note'], ...(topic.matters ? [['matters', 'What matters']] : []),
   ];
   return (
     <>
@@ -30,9 +29,8 @@ export function TopicView({ id, tab = 'session', step }: { id: string; tab?: str
       </div>
       {tab === 'note' ? <NoteView topicId={id} topic={topic} wanted={step} />
         : tab === 'matters' && topic.matters ? <MattersView topicId={id} topic={topic} />
-          : tab === 'corrections' ? <CorrectionsView topic={topic} />
-            : tab === 'question' && step ? <SessionView key={step} topicId={id} topic={topic} only={step} />
-              : <SessionView key={id} topicId={id} topic={topic} wanted={step} />}
+          : tab === 'question' && step ? <SessionView key={step} topicId={id} topic={topic} only={step} />
+            : <SessionView key={id} topicId={id} topic={topic} wanted={step} />}
       <Highlighter topicId={id} />
     </>
   );

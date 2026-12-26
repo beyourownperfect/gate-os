@@ -92,7 +92,7 @@ function Question({ number, question: q }: { number: string; question: OfficialQ
               <div className="note" role="status">
                 <h2>{head}</h2>
                 {right && q.kind !== 'all' && !options && <p>The official answer is {keyText(q)}.</p>}
-                <p>This is the official answer. GateOS has no worked solution for this question yet. <a href={`https://gateoverflow.in/${number}`} target="_blank" rel="noopener">Read the solutions on GATE Overflow</a></p>
+                <p>That is the official answer. <a href={`https://gateoverflow.in/${number}`} target="_blank" rel="noopener">Read the solutions on GATE Overflow</a></p>
               </div>
               {!right && <label>Why did I get it wrong? It goes into your gap list.<textarea id="why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} /></label>}
               <button className="btn go" onClick={() => void leave()}>Back to the paper</button>

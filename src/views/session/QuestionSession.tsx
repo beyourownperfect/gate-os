@@ -22,7 +22,7 @@ export function QuestionFace({ topicId, step: s }: { topicId: string; step: Past
       {s.ask && (
         <div className={`ask ${s.img ? 'narrow-only' : ''}`}>
           {s.ask.map((t, i) => (Array.isArray(t) ? <p key={i} className="code">{t[0]}</p> : <p key={i}>{t}</p>))}
-          <p className="soft">The question is in Claude's words. <a href={s.url} target="_blank" rel="noopener">The original is on GATE Overflow.</a></p>
+          <p className="soft">Reworded to fit here. <a href={s.url} target="_blank" rel="noopener">The original is on GATE Overflow.</a></p>
         </div>
       )}
     </>

@@ -7,15 +7,14 @@ import { play, soundFor, soundIsOn, turnSound } from './fun/sounds';
 import { useRoute } from './useRoute';
 import { StudyProvider, useStudyData } from './useStudy';
 import { BackupView } from './views/BackupView';
-import { CoverageView } from './views/CoverageView';
 import { GapsView } from './views/GapsView';
 import { HighlightsView } from './views/HighlightsView';
-import { NewsView } from './views/NewsView';
 import { QuestionView } from './views/QuestionView';
 import { RoadmapView } from './views/RoadmapView';
+import { SyllabusView } from './views/SyllabusView';
 import { TopicView } from './views/TopicView';
 
-const PAGES = [['', 'Roadmap'], ['gaps', 'My gaps'], ['highlights', 'Highlights'], ['coverage', 'Coverage'], ['news', 'What changed'], ['backup', 'Backup']];
+const PAGES = [['', 'Roadmap'], ['gaps', 'My gaps'], ['highlights', 'Highlights'], ['syllabus', 'Syllabus'], ['backup', 'Backup']];
 
 // Light or dark follows the device until you choose.
 function useTheme() {
@@ -69,8 +68,7 @@ function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
   if (page === 'question' && id) return <QuestionView key={id} number={id} />;
   if (page === 'gaps') return <GapsView />;
   if (page === 'highlights') return <HighlightsView />;
-  if (page === 'coverage') return <CoverageView wanted={id} />;
-  if (page === 'news') return <NewsView />;
+  if (page === 'syllabus') return <SyllabusView wanted={id} />;
   if (page === 'backup') return <BackupView />;
   return <RoadmapView />;
 }
