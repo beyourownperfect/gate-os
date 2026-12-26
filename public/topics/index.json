@@ -6,26 +6,12 @@
   "lines": [
    "Transactions and concurrency control"
   ],
-  "version": 2,
+  "version": 3,
   "added": "2026-12-26",
   "updated": "2026-12-26",
-  "change": "Your own pictures are back. On a phone, past questions show as text and the wide drawings are easier to read.",
+  "change": "A review by a GATE teacher: a few rules are now exact, and long questions no longer get cut off on a phone.",
   "explain": 19,
   "solve": 14
- },
- {
-  "id": "arrays",
-  "name": "Arrays",
-  "subject": "Data Structures",
-  "lines": [
-   "Arrays"
-  ],
-  "version": 2,
-  "added": "2026-12-26",
-  "updated": "2026-12-26",
-  "change": "Your own pictures are back. On a phone, past questions show as text and the wide drawings are easier to read.",
-  "explain": 18,
-  "solve": 8
  },
  {
   "id": "linked-lists",
@@ -34,11 +20,25 @@
   "lines": [
    "Linked lists"
   ],
-  "version": 2,
+  "version": 3,
   "added": "2026-12-26",
   "updated": "2026-12-26",
-  "change": "Your own pictures are back. On a phone, past questions show as text and the wide drawings are easier to read.",
+  "change": "A review by a GATE teacher: a few rules are now exact, and long questions no longer get cut off on a phone.",
   "explain": 10,
   "solve": 10
+ },
+ {
+  "id": "arrays",
+  "name": "Arrays",
+  "subject": "Data Structures",
+  "lines": [
+   "Arrays"
+  ],
+  "version": 4,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Four more past questions, from 2019 to 2022, with the ideas they need. A review by a GATE teacher made some notes clearer.",
+  "explain": 21,
+  "solve": 12
  }
 ]
