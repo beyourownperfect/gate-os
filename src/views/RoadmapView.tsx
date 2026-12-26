@@ -3,21 +3,22 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { loadCoverage, loadTopic } from '../data/topics';
 import type { AptitudeLine, Coverage } from '../domain/coverage';
 import { countSteps, topicState, type Counts } from '../domain/log';
-import { papersOf, QUESTIONS, standOf, topicsOf, type LineProgress, type Paper, type PaperTopic, type Stand } from '../domain/paper';
+import { pageOf, papersOf, QUESTIONS, questionPages, standOf, topicsOf, type LineProgress, type Paper, type PaperTopic, type Stand } from '../domain/paper';
 import { daysUntil, EXAM_DAY, shortName, studiedOnce } from '../domain/roadmap';
-import type { Step, TopicEntry } from '../domain/topic';
+import { questionNumber, type Step, type TopicEntry } from '../domain/topic';
 import { useStudy } from '../useStudy';
 
 interface Session { entry: TopicEntry; counts: Counts; started: boolean; finished: boolean; lastAt: string }
 
 // How far each session is, read from the log.
-function useSessions(): Session[] {
+function useSessions(): { sessions: Session[]; pages: Map<string, string> } {
   const { topics, log } = useStudy();
   const [steps, setSteps] = useState<Record<string, Step[]>>({});
   useEffect(() => {
     for (const t of topics) loadTopic(t.id).then((file) => setSteps((s) => ({ ...s, [t.id]: file.steps }))).catch(() => undefined);
   }, [topics]);
-  return topics.map((entry) => {
+  const pages = useMemo(() => questionPages(steps), [steps]);
+  const sessions = topics.map((entry) => {
     const mine = log.filter((e) => e.topic === entry.id && e.kind === 'answer');
     const list = steps[entry.id] ?? [], results = topicState(log, entry.id).results;
     return {
@@ -26,6 +27,7 @@ function useSessions(): Session[] {
       finished: list.length > 0 && list.every((s) => results[s.id] === 'ok'),
     };
   });
+  return { sessions, pages };
 }
 
 const linesOf = (s: Session) => s.entry.lines.map((l) => `${s.entry.subject}: ${l}`);
@@ -59,11 +61,14 @@ export function RoadmapView() {
   return <PaperView coverage={coverage} />;
 }
 
+// The question you opened last, so that coming back shows the same paper at the same place.
+let last: { paper: string; index: number } | null = null;
+
 function PaperView({ coverage }: { coverage: Coverage }) {
-  const sessions = useSessions();
+  const { sessions, pages } = useSessions();
   const papers = useMemo(() => papersOf(coverage), [coverage]);
   const topics = useMemo(() => topicsOf(coverage, papers), [coverage, papers]);
-  const [at, setAt] = useState(() => papers.findIndex((p) => p.name === '2024 Set 1'));
+  const [at, setAt] = useState(() => papers.findIndex((p) => p.name === (last?.paper ?? '2024 Set 1')));
   // Ticking a topic only shows what it would add. It is never saved and never counts as progress.
   const [trying, setTrying] = useState<string[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
@@ -77,6 +82,10 @@ function PaperView({ coverage }: { coverage: Coverage }) {
   // A topic leaves the list when all its questions in these papers are solved, or its sessions are finished and it was never asked here.
   const openLines = new Set(papers.flatMap((p) => { const s = stands(p); return p.questions.flatMap((q, i) => (q && s[i] !== 'solved' ? [q.line] : [])); }));
   const left = topics.filter((t) => openLines.has(t.line) || (!t.perPaper.some(Boolean) && !progress.get(t.line)?.finished));
+  useEffect(() => {
+    if (last) document.querySelector(`[data-question="${last.index}"]`)?.scrollIntoView({ block: 'center' });
+  }, []);
+  const tiles = { paper, here, trying, picked, pages, onPick: setPicked, onOpen: (index: number) => { last = { paper: paper.name, index }; } };
   const days = daysUntil(EXAM_DAY, new Date());
 
   return (
@@ -101,9 +110,10 @@ function PaperView({ coverage }: { coverage: Coverage }) {
       </section>
       <div className="paper-body">
         <div>
-          <div className="tile-keys">{KEYS.map(([style, name]) => <span key={style}><i className={style} />{name}</span>)}</div>
-          <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...{ paper, here, trying, picked }} onPick={setPicked} />
-          <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...{ paper, here, trying, picked }} onPick={setPicked} />
+          <div className="tile-keys">{KEYS.map(([style, name]) => <span key={style}><i className={style} />{name}</span>)}<span><OpensHere />Question opens here</span></div>
+          <p className="soft">Click any question. If it isn't in GateOS yet, you get its link on GATE Overflow.</p>
+          <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...tiles} />
+          <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...tiles} />
         </div>
         <div className="side">
           <Choose topics={left} most={Math.max(...topics.map((t) => t.marks))} paperIndex={at} trying={trying} gain={would - done} sessions={sessions} onToggle={toggle} />
@@ -120,11 +130,14 @@ function PaperView({ coverage }: { coverage: Coverage }) {
   );
 }
 
+const OpensHere = () => <svg className="opens" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5 10 6 3 10.5Z" /></svg>;
+
 interface TilesProps {
   title: string; from: number; to: number; paper: Paper; here: Array<Stand | null>;
-  trying: string[]; picked: number | null; onPick: (index: number | null) => void;
+  trying: string[]; picked: number | null; pages: Map<string, string>;
+  onPick: (index: number | null) => void; onOpen: (index: number) => void;
 }
-function Tiles({ title, from, to, paper, here, trying, picked, onPick }: TilesProps) {
+function Tiles({ title, from, to, paper, here, trying, picked, pages, onPick, onOpen }: TilesProps) {
   const pickedLine = picked === null ? null : paper.questions[picked]?.line;
   return (
     <section>
@@ -134,12 +147,11 @@ function Tiles({ title, from, to, paper, here, trying, picked, onPick }: TilesPr
           const i = from + k;
           if (!q) return <div key={i}><strong>{i + 1}</strong><span>Not in the 2027 syllabus</span></div>;
           const stand = here[i]!, tryingOn = stand !== 'solved' && trying.includes(q.line);
-          return (
-            <button key={i} className={tryingOn ? 'is-trying' : `is-${stand}`} aria-pressed={q.line === pickedLine}
-              aria-label={`Question ${i + 1}, ${shortName(q.line)}, ${tryingOn ? 'trying it on' : STAND[stand]}`} onClick={() => onPick(picked === i ? null : i)}>
-              <strong>{i + 1}</strong><span>{shortName(q.line)}</span>
-            </button>
-          );
+          const page = pageOf(q, pages), look = tryingOn ? 'is-trying' : `is-${stand}`;
+          const name = `Question ${i + 1}, ${shortName(q.line)}, ${tryingOn ? 'trying it on' : STAND[stand]}`;
+          const inside = <><strong>{i + 1}</strong><span>{shortName(q.line)}</span></>;
+          if (page) return <a key={i} href={page} className={look} data-question={i} aria-label={`${name}. Opens the question`} onClick={() => onOpen(i)}>{inside}<OpensHere /></a>;
+          return <button key={i} className={look} data-question={i} aria-pressed={q.line === pickedLine} aria-label={name} onClick={() => onPick(picked === i ? null : i)}>{inside}</button>;
         })}
       </div>
     </section>
@@ -195,19 +207,27 @@ interface PickedProps {
   trying: string[]; sessions: Session[]; onToggle: (line: string) => void; onClose: () => void;
 }
 function Picked({ index, paper, stand, topic: t, progress, paperIndex, trying, sessions, onToggle, onClose }: PickedProps) {
-  const session = sessions.find((s) => linesOf(s).includes(t.line));
-  const inSession = ['full', 'short'].includes(paper.questions[index]!.status);
-  let text = 'You have not started it.';
+  const { record } = useStudy();
+  const q = paper.questions[index]!, session = sessions.find((s) => linesOf(s).includes(t.line));
+  // Once it is open, a question is no longer unseen, wherever you open it.
+  const opened = () => void record({ kind: 'opened', topic: 'coverage', step: '', attempt: crypto.randomUUID(), question: questionNumber(q.url) });
+  let text = 'You have not started this topic.';
   if (stand === 'solved') text = 'You solved it here.';
   else if (progress?.finished) text = 'You finished its session, but this question needs a part that is not made yet.';
-  else if (progress?.started) text = 'You have started it here.';
-  else if (stand === 'started') text = 'You studied it before.';
+  else if (progress?.started) text = 'You have started this topic here.';
+  else if (stand === 'started') text = 'You studied this topic before.';
   return (
     <section className="picked-topic" aria-label="The question you picked">
-      <div><span>Question {index + 1}, {t.subject}</span><h2>{shortName(t.line)}</h2></div>
-      <p>{count(t.perPaper[paperIndex], 'question')} in this paper and {t.perPaper.reduce((a, b) => a + b, 0)} across all {t.perPaper.length}. {text}{session && !inSession && !progress?.finished && ' This very question is not in the session yet.'}</p>
+      <div><span>GATE {paper.name}, question {index + 1}, {t.subject}</span><h2>{shortName(t.line)}</h2></div>
+      {q.locked ? <p><strong>This question is kept for a mock, so it stays closed.</strong></p> : (
+        <>
+          <p><strong>{q.status === 'full' ? 'This question did not load. Reload the page to try again.' : q.status === 'short' ? 'GateOS has only a short answer to it.' : "This question isn't in GateOS yet."}</strong> You can solve it on GATE Overflow. The answers are further down that page, so solve it before you scroll.</p>
+          <a className="btn small go" href={q.url} target="_blank" rel="noopener" onClick={opened}>Read it on GATE Overflow</a>
+        </>
+      )}
+      <p>{text} It has {count(t.perPaper[paperIndex], 'question')} in this paper and {t.perPaper.reduce((a, b) => a + b, 0)} across all {t.perPaper.length}.</p>
       <div className="row">
-        {session && <a className="btn small go" href={`#/topic/${session.entry.id}`}>Open {session.entry.name.toLowerCase()}</a>}
+        {session && <a className="btn small" href={`#/topic/${session.entry.id}`}>Open {session.entry.name.toLowerCase()}</a>}
         {stand !== 'solved' && <button className="btn small" onClick={() => onToggle(t.line)}>{trying.includes(t.line) ? 'Take it out' : 'Try it on this paper'}</button>}
         <button className="btn small" onClick={onClose}>Close</button>
       </div>

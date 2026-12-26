@@ -14,20 +14,22 @@ import { SessionPath } from './SessionPath';
 
 const TOO_LONG = 3600; // a step left open for over an hour says nothing about speed
 
-interface Props { topicId: string; topic: Topic; wanted?: string }
+// `only`: one question, opened from the paper on the first screen. Your place in the session stays where it was.
+interface Props { topicId: string; topic: Topic; wanted?: string; only?: string }
 
-export function SessionView({ topicId, topic, wanted }: Props) {
+export function SessionView({ topicId, topic, wanted, only }: Props) {
   const { log, record } = useStudy();
   const steps = topic.steps;
   const state = topicState(log, topicId);
 
   // Come back to the exact place. If there is none, start at the first step without an answer.
   const [place, setPlace] = useState<Place>(() => {
+    if (only) return { step: only, gapsOnly: false, draft: newDraft() };
     const saved = readPlace(topicId);
     if (saved && (saved.step === END || steps.some((s) => s.id === saved.step))) return saved;
     return { step: steps.find((s) => !state.results[s.id])?.id ?? END, gapsOnly: false, draft: newDraft() };
   });
-  useEffect(() => savePlace(topicId, place), [topicId, place]);
+  useEffect(() => { if (!only) savePlace(topicId, place); }, [topicId, place, only]);
 
   const at = place.step === END ? steps.length : steps.findIndex((s) => s.id === place.step);
   const step = steps[at], draft = place.draft, question = step && questionOf(step);
@@ -78,7 +80,7 @@ export function SessionView({ topicId, topic, wanted }: Props) {
       id: `${draft.attempt}-answer`, // one visit gives one answer, however often the button is pressed
       seen: question ? seenBefore(log, question, draft.attempt) : false,
       seconds: seconds > TOO_LONG ? null : seconds,
-      mode: place.gapsOnly ? 'gaps' : 'session',
+      mode: only ? 'paper' : place.gapsOnly ? 'gaps' : 'session',
     });
   };
 
@@ -90,6 +92,7 @@ export function SessionView({ topicId, topic, wanted }: Props) {
     const saved = !(why || brokeAt) || (await record({ ...entry!, kind: 'cause', id: `${draft.attempt}-cause`, brokeAt, why }));
     moving.current = false;
     if (!saved) return;
+    if (only) { go(''); return; }
     // The answer just given is not in `state` yet, but only later steps matter here.
     goTo(nextStep(steps, state.results, at, place.gapsOnly), place.gapsOnly);
   };
@@ -97,11 +100,12 @@ export function SessionView({ topicId, topic, wanted }: Props) {
   const shared = { topicId, topic, state, draft, setDraft, answer, next: () => void next() };
   const open = steps.filter((s) => state.results[s.id] !== 'ok');
   return (
-    <div className="session">
-      <SessionPath steps={steps} results={state.results} current={step?.id} onPick={(id) => goTo(steps.findIndex((s) => s.id === id))} />
+    <div className={only ? 'session one' : 'session'}>
+      {!only && <SessionPath steps={steps} results={state.results} current={step?.id} onPick={(id) => goTo(steps.findIndex((s) => s.id === id))} />}
       {/* The second click of a double click must not press the yellow button of the next screen. */}
       <main ref={main} onClickCapture={(e) => { if (e.detail > 1 && (e.target as Element).closest('.btn.go')) { e.preventDefault(); e.stopPropagation(); } }}>
         <div className="column" key={draft.attempt} ref={heading} tabIndex={-1}>
+          {only && <a href="#/">Back to the paper</a>}
           {!step && (
             <SessionEnd counts={countSteps(steps, state.results)} open={open} results={state.results}
               onGaps={() => goTo(steps.indexOf(open[0]), true)} onRestart={() => goTo(0)} />
@@ -109,7 +113,7 @@ export function SessionView({ topicId, topic, wanted }: Props) {
           {step?.k === 'say' && <SaySession {...shared} step={step} />}
           {step?.k === 'num' && <NumberSession {...shared} step={step} />}
           {step?.k === 'pyq' && (
-            <QuestionSession {...shared} step={step} notLearned={() => record({ ...entry!, kind: 'notLearned', id: `${draft.attempt}-notLearned` })} />
+            <QuestionSession {...shared} step={step} nextName={only ? 'Back to the paper' : 'Continue'} notLearned={() => record({ ...entry!, kind: 'notLearned', id: `${draft.attempt}-notLearned` })} />
           )}
           {step && <DoubtBox saved={state.doubts[step.id] ?? ''} onSave={(text) => record({ ...entry!, kind: 'doubt', text })} />}
         </div>

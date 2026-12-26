@@ -31,7 +31,8 @@ export function TopicView({ id, tab = 'session', step }: { id: string; tab?: str
       {tab === 'note' ? <NoteView topicId={id} topic={topic} wanted={step} />
         : tab === 'matters' && topic.matters ? <MattersView topicId={id} topic={topic} />
           : tab === 'corrections' ? <CorrectionsView topic={topic} />
-            : <SessionView key={id} topicId={id} topic={topic} wanted={step} />}
+            : tab === 'question' && step ? <SessionView key={step} topicId={id} topic={topic} only={step} />
+              : <SessionView key={id} topicId={id} topic={topic} wanted={step} />}
       <Highlighter topicId={id} />
     </>
   );

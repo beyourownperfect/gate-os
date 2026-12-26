@@ -53,9 +53,9 @@ function LearnIdeas({ topicId, ideas, draft, setDraft }: { topicId: string; idea
   );
 }
 
-interface Props extends StepProps<PastQuestionStep> { notLearned: () => Promise<boolean> }
+interface Props extends StepProps<PastQuestionStep> { notLearned: () => Promise<boolean>; nextName: string }
 
-export function QuestionSession({ step: s, topicId, topic, draft, setDraft, answer, next, notLearned }: Props) {
+export function QuestionSession({ step: s, topicId, topic, draft, setDraft, answer, next, notLearned, nextName }: Props) {
   const ideas = topic.steps.filter((x) => s.needs.includes(x.id));
   const toLearn = ideas.filter((x): x is SayStep => x.k === 'say');
   if (draft.idea !== undefined && toLearn[draft.idea]) return <LearnIdeas topicId={topicId} ideas={toLearn} draft={draft} setDraft={setDraft} />;
@@ -160,7 +160,7 @@ export function QuestionSession({ step: s, topicId, topic, draft, setDraft, answ
       {whole && (
         <Solution step={s} right={right} mine={s.opts ? picked : [draft.value!]} variation={draft.variation} onVariation={(variation) => setDraft({ variation })}>
           {!right && <WhyMissed ideas={ideas} draft={draft} setDraft={setDraft} />}
-          <button className="btn go" onClick={next}>Continue</button>
+          <button className="btn go" onClick={next}>{nextName}</button>
         </Solution>
       )}
     </>

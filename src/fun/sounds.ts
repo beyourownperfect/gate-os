@@ -91,6 +91,7 @@ export function play(sound: Sound, note = 0, delay = 0) {
 export function soundFor(target: Element): Sound | null {
   const own = target.closest<HTMLElement>('[data-sound]')?.dataset.sound;
   if (own) return own === 'none' ? null : (own as Sound);
+  if (target.closest('.tiles a')) return 'page';
   if (target.closest('.options, .choose li, .tiles')) return target.closest('button') ? 'pencil' : null;
   if (target.closest('a[href^="#"], summary, aside button, .btn.go')) return 'page';
   return target.closest('button, a, label.btn') ? 'tap' : null;

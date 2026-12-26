@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import file from '../../public/coverage.json';
 import type { Coverage } from '../domain/coverage';
-import { LINE_NOT_NAMED, papersOf, standOf, topicsOf } from '../domain/paper';
+import { LINE_NOT_NAMED, pageOf, papersOf, questionPages, standOf, topicsOf } from '../domain/paper';
+import type { Step, Topic } from '../domain/topic';
 import { daysUntil, shortNames, studiedOnceNames } from '../domain/roadmap';
 
 const coverage = file as unknown as Coverage;
@@ -47,4 +48,24 @@ it('calls a question solved only when the sessions are finished and the question
 it('counts days by the calendar, not by hours', () => {
   expect(daysUntil('2027-02-06', new Date(2026, 11, 26, 23, 59))).toBe(42);
   expect(daysUntil('2027-02-06', new Date(2027, 1, 6, 8))).toBe(0);
+});
+
+it('opens every question that is solved in full from its own box, and nothing else', () => {
+  const files = import.meta.glob<{ default: Topic }>('../../public/topics/*/topic.json', { eager: true });
+  const steps: Record<string, Step[]> = Object.fromEntries(Object.entries(files).map(([path, file]) => [path.split('/').at(-2)!, file.default.steps]));
+  const pages = questionPages(steps);
+  const boxes = papers.flatMap((p) => p.questions.flatMap((q, i) => (q ? [{ p, i, q, page: pageOf(q, pages) }] : [])));
+  expect(boxes.filter((b) => Boolean(b.page) !== (b.q.status === 'full'))).toEqual([]);
+  expect(boxes.filter((b) => b.page).length).toBeGreaterThan(0);
+  for (const { p, i, page } of boxes.filter((b) => b.page)) {
+    const [, , topic, , id] = page!.split('/');
+    const { q } = steps[topic].find((s) => s.id === id)!;
+    expect(q).toBe(`GATE CSE ${p.name.replace(' Set', ', Set')}, Question ${i + 1}`);
+  }
+});
+
+it('keeps a question closed when it is locked for a mock', () => {
+  const q = { line: 'x', status: 'full' as const, url: 'https://gateoverflow.in/12/x' }, pages = new Map([['12', '#/topic/x/question/y']]);
+  expect(pageOf({ ...q, locked: true }, pages)).toBeUndefined();
+  expect(pageOf({ ...q, locked: false }, pages)).toBe('#/topic/x/question/y');
 });

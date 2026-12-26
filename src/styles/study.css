@@ -138,7 +138,10 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .tile-keys span { display: inline-flex; align-items: center; gap: 7px; }
 .tile-keys i { width: 18px; height: 18px; border-radius: 4px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
-.tiles :is(button, div) { min-height: 48px; padding: 4px 7px; border-radius: 6px; text-align: left; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.tiles :is(button, a, div) { min-height: 48px; padding: 4px 7px; border-radius: 6px; text-align: left; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.tiles a { text-decoration: none; }
+.opens { flex: none; width: 12px; height: 12px; margin-left: auto; fill: currentColor; }
+.tile-keys .opens { margin: 0; }
 .tiles div { background: var(--mist); color: var(--soft); }
 .tiles strong { min-width: 18px; }
 .tiles [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ink); }
@@ -161,7 +164,8 @@ header nav a[aria-current] { background: #fff; color: #1d1f3b; font-weight: 600;
 .weight b { font-weight: 600; white-space: nowrap; }
 .choose .link { color: inherit; font-weight: 600; align-self: flex-start; }
 .choose .btn { background: #1d1f3b; border-color: #1d1f3b; color: #fff; font-weight: 800; }
-.picked-topic { border: 2px solid var(--ink); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+/* Always in view, wherever the box you clicked is. */
+.picked-topic { position: fixed; right: max(28px, calc((100vw - 1200px) / 2)); bottom: 24px; width: 360px; z-index: 4; box-shadow: 0 10px 32px rgb(0 0 0 / .28); border: 2px solid var(--ink); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
 .picked-topic h2, .choose h2 + p { margin: 0; }
 .picked-topic h2 { font-size: 22px; }
 .sessions ul { list-style: none; padding: 0; gap: 0; }
@@ -203,6 +207,7 @@ aside .ok i { background: var(--bright-green); }
 aside .gap i { background: var(--sun); }
 aside .again i { background: linear-gradient(90deg, var(--bright-green) 50%, transparent 50%); }
 .session main { padding: 44px 52px 90px; }
+.session.one { grid-template-columns: minmax(0, 1fr); }
 .column { max-width: 800px; display: flex; flex-direction: column; gap: 22px; align-items: flex-start; outline: none; animation: arrive .28s ease-out; }
 .column > * { max-width: 100%; }
 @keyframes arrive { from { transform: translateY(10px); opacity: .3; } }
@@ -398,7 +403,7 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
   .paper-top h1 { font-size: 30px; }
   .paper-body { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 40px; }
   .paper-body .side { order: -1; }
-  .picked-topic { position: fixed; inset: auto 0 0; z-index: 4; border-width: 3px 0 0; border-radius: 0; padding: 14px 16px 18px; }
+  .picked-topic { inset: auto 0 0; width: auto; border-width: 3px 0 0; border-radius: 0; padding: 14px 16px 18px; }
   .apart { padding: 28px 16px 36px; }
   .session, .full-note { grid-template-columns: minmax(0, 1fr); }
   .session main { padding: 28px 18px 40px; }

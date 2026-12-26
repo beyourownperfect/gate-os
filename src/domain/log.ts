@@ -24,7 +24,7 @@ export interface Answered extends EntryBase {
   helped: boolean; // a hint, or the ideas were shown first
   seen: boolean; // the question had been opened before this visit
   seconds: number | null;
-  mode: 'session' | 'gaps';
+  mode: 'session' | 'gaps' | 'paper'; // 'paper': opened from its box on the first screen
 }
 
 export interface Cause extends EntryBase {
