@@ -1,5 +1,8 @@
 """The GATE CS 2027 syllabus as a checklist. Each line lists the GATE Overflow labels that belong to it.
-Topic names read from https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CS_GATE2027_Syllabus.pdf on 26 Dec 2026.
+Compared on 26 Dec 2026 with https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/CS_GATE2027_Syllabus.pdf (topic by topic, through a web reader)
+and with GO Classes: https://www.goclasses.in/blog/gate-2027-cse-da-syllabus-analysis-what-has-changed-and-what-hasn-t
+Changed for 2027: magnetic disk left Computer Organization; ARP, ICMP, DHCP, SMTP, FTP, UDP and e-mail left Computer Networks. Nothing new to learn: Digital Logic only names its methods.
+Disk scheduling stays, because the OS section still names I/O scheduling.
 A label sits under its main line only. OUT holds labels that no 2027 line names: old questions, kept but low priority.
 The mapping is Claude's. Check a line again when its topic is made."""
 VOLUME = {'1': 'Algorithms', '2': 'Compiler Design', '3': 'Data Structures', '4': 'Data Structures', '5': 'Programming in C', '6': 'Theory of Computation',
@@ -77,6 +80,14 @@ OUT = {'Compiler Design': 'Assembler|Linker|Macros', 'Computer Networks': 'Arp|I
 CHAPTER = {'3-1': 'Combinatorics: counting, recurrences, generating functions', '3-2': 'Graphs: connectivity, matching, colouring',
  '3-3': 'Propositional and first order logic', '3-4': 'Sets, relations, functions, partial orders, lattices', '3-5': 'Calculus', '3-6': 'Linear algebra',
  '3-7': 'Probability and statistics', '3-8': 'Analytical aptitude', '3-9': 'Quantitative aptitude', '3-10': 'Spatial aptitude', '3-11': 'Verbal aptitude'}
-# Sandeep, 26 Dec 2026: aptitude is a section of its own, with the last 12 years only (2015 to 2026). It never counts in the 12 subjects.
-APTITUDE = 'General Aptitude'
+# Sandeep, 26 Dec 2026: aptitude is a separate section with the last 12 years only (2015 to 2026). It never counts in the 12 subjects.
+SEPARATE = {'General Aptitude'}
 APTITUDE_FROM = 2015
+# GATE CSE questions since 2016 that the 2027 syllabus no longer names. They stay in the list, marked, and are never shown as a gap.
+# Read one by one from the PDF. Token bucket is Claude's judgement: 2027 names congestion control for TCP only.
+DROPPED = {'2-1.14.1': 'magnetic disk', '2-2.1.4': 'FTP and mail protocols', '2-2.1.5': 'e-mail protocols', '2-2.1.9': 'DHCP', '2-2.23.5': 'ARP and DHCP',
+           '2-2.23.6': 'ARP', '2-2.23.8': 'ARP', '2-2.36.2': 'token bucket'}
+# Partly outside, still worth solving for the part that is named
+PARTLY = {'2-2.2.1': 'one statement on ARP, one on TCP', '2-2.16.7': 'IP header, with ICMP among the options', '2-2.22.5': 'header fields, with UDP and IPv6', '2-2.37.3': 'socket API, with UDP'}
+# Questions that GATE Overflow files under another subject or label
+MOVE = {'2-1.3.1': ('Operating Systems', 'File systems'), '2-2.2.1': ('Computer Networks', 'TCP flow and congestion control, sockets'), '2-2.37.3': ('Computer Networks', 'TCP flow and congestion control, sockets')}

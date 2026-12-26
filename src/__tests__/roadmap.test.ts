@@ -21,7 +21,7 @@ it('every line marked as studied once is a real syllabus line', () => {
 it('shows the 13 papers from 2016 to 2024, and only leaves out what the syllabus does not name', () => {
   expect(papers.map((p) => p.name)).toEqual(['2016 Set 1', '2016 Set 2', '2017 Set 1', '2017 Set 2', '2018', '2019', '2020', '2021 Set 1', '2021 Set 2', '2022', '2023', '2024 Set 1', '2024 Set 2']);
   for (const p of papers) {
-    const notNamed = coverage.lines.filter((l) => l.line === LINE_NOT_NAMED).flatMap((l) => l.questions)
+    const notNamed = coverage.lines.flatMap((l) => l.questions.filter((q) => l.line === LINE_NOT_NAMED || q.status === 'dropped'))
       .filter((q) => q.ref.startsWith(`GATE CSE ${p.name.replace(' Set', ', Set')}, Question`)).length;
     const [check] = [coverage.papers[p.name]];
     expect(check.notFound).toEqual([]);

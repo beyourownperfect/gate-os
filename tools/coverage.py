@@ -3,11 +3,12 @@ It puts every past question on its syllabus line, then looks in the topic files 
 questions.json is the index of the three GATE Overflow PDFs: number, label, paper, link and answer key. It holds no question text."""
 import collections, datetime, json, os, re
 
-from syllabus import APTITUDE, APTITUDE_FROM, CHAPTER, OUT, S, VOLUME
+from syllabus import APTITUDE_FROM, CHAPTER, DROPPED, MOVE, OUT, PARTLY, S, VOLUME
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUBLIC = os.path.join(HERE, '..', 'public')
 NOT_NAMED = 'Not named in the 2027 syllabus'
+APTITUDE = 'General Aptitude'
 # Kept unseen for full mocks from 24 January. Sandeep probably sat 2026 Set 1, so that one is open.
 LOCKED = ('GATE CSE 2025 | Set 1', 'GATE CSE 2025 | Set 2', 'GATE CSE 2026 | Set 2')
 # Looked up on GATE Overflow on 26 Dec 2026: these numbers are not in the PDFs, and the 2027 syllabus does not name them.
@@ -51,7 +52,7 @@ def syllabus_lines(questions):
         subject = VOLUME[chapter]
         name = line.get((subject, q['topic']), CHAPTER.get(chapter))
         assert name, ('label on no syllabus line', subject, q['topic'])
-        result[q['id']] = (subject, name)
+        result[q['id']] = MOVE.get(q['id'], (subject, name))
     return result
 
 
@@ -86,13 +87,17 @@ def short_ref(q):
 
 def aptitude(questions, line):
     """The aptitude questions of the last 12 years, newest first. Other papers are extra practice."""
-    rows = {name: [] for name in S[APTITUDE]}
+    rows, asked = {name: [] for name in S[APTITUDE]}, {name: collections.Counter() for name in S[APTITUDE]}
     for q in sorted(questions, key=year, reverse=True):
         subject, name = line[q['id']]
         if subject == APTITUDE and year(q) >= APTITUDE_FROM:
             kind = 'locked' if q['ref'].startswith(LOCKED) else 'paper' if q['ref'].startswith('GATE CSE') else 'extra'
             rows[name].append({'id': q['id'], 'ref': short_ref(q), 'url': q['url'], 'kind': kind})
-    return [{'line': name, 'questions': qs} for name, qs in rows.items()]
+            if kind == 'paper':
+                asked[name][q['topic'].lower()] += 1
+    # The three most common labels. Equal counts go by name, so that every run gives the same list.
+    often = {name: [t for t, _ in sorted(c.items(), key=lambda x: (-x[1], x[0]))[:3]] for name, c in asked.items()}
+    return [{'line': name, 'often': often[name], 'questions': qs} for name, qs in rows.items()]
 
 
 def make():
@@ -103,10 +108,13 @@ def make():
     rows = {(s, name): [] for s, lines in S.items() for name in lines}
     for q in sorted(questions, key=year, reverse=True):
         n = number(q['url'])
-        status = 'full' if n in full else 'short' if n in short else 'missing' if is_recent(q) else 'extra'
+        status = 'full' if n in full else 'short' if n in short else 'dropped' if q['id'] in DROPPED else 'missing' if is_recent(q) else 'extra'
         row = {'id': q['id'], 'ref': short_ref(q), 'recent': is_recent(q), 'url': q['url'], 'status': status}
         if status == 'missing' and q['ref'].startswith(LOCKED):
             row['locked'] = True
+        # Why it is outside the 2027 syllabus, fully or in part
+        if note := DROPPED.get(q['id']) or PARTLY.get(q['id']):
+            row['note'] = note
         rows.setdefault(line[q['id']], []).append(row)
     return {'made': datetime.date.today().strftime('%-d %B %Y'),
             'lines': [{'subject': s, 'line': name, 'questions': qs} for (s, name), qs in rows.items() if s != APTITUDE],

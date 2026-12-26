@@ -236,18 +236,26 @@ function Sessions({ sessions }: { sessions: Session[] }) {
 }
 
 function Aptitude({ lines }: { lines: AptitudeLine[] }) {
-  const rows = lines.map((l) => ({ name: l.line, n: l.questions.filter((q) => q.kind === 'paper').length })).sort((a, b) => b.n - a.n);
+  const paper = (l: AptitudeLine) => l.questions.filter((q) => q.kind === 'paper').length;
+  const rows = [...lines].sort((a, b) => paper(b) - paper(a));
   const locked = lines.flatMap((l) => l.questions).filter((q) => q.kind === 'locked').length;
+  const figures: Array<[number, string]> = [[15, 'marks'], [lines.reduce((n, l) => n + paper(l), 0), 'to practise'], [locked, 'locked in mocks']];
   return (
     <section className="apart">
-      <div>
-        <h2>Aptitude, on its own</h2>
-        <p>Worth 15 marks. It is kept apart, so it never adds to the {QUESTIONS} questions above.</p>
-        <p>GATE CSE questions from the last 12 years, 2015 to 2026. The {locked} in the locked papers wait for your mocks.</p>
+      <div className="apart-top">
+        <div>
+          <h2>Aptitude</h2>
+          <p>GATE CSE questions from 2015 to 2026. Kept apart from the {QUESTIONS} technical questions above.</p>
+        </div>
+        <ul>{figures.map(([n, name]) => <li key={name}><strong>{n}</strong> {name}</li>)}</ul>
       </div>
-      <ul>
-        {rows.map((r) => (
-          <li key={r.name}><a href={`#/coverage/${r.name}`}><strong>{r.name}</strong><Weight value={r.n} most={rows[0].n}>{count(r.n, 'question')}</Weight></a></li>
+      <ul className="apart-rows">
+        {rows.map((l) => (
+          <li key={l.line}>
+            <div><h3>{l.line}</h3><p>Most often: {l.often.join(', ')}</p></div>
+            <Weight value={paper(l)} most={paper(rows[0])}>{count(paper(l), 'question')}</Weight>
+            <a className="btn small" href={`#/coverage/${l.line}`} aria-label={`See the questions, ${l.line}`}>See questions</a>
+          </li>
         ))}
       </ul>
     </section>

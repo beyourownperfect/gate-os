@@ -5,7 +5,7 @@ import { tally, type AptitudeLine, type AptitudeQuestion, type Coverage, type Co
 import { questionNumber } from '../domain/topic';
 import { useStudy } from '../useStudy';
 
-const STATUS = { full: 'Solved in full', short: 'Short answer', missing: 'Missing', extra: 'Older or another paper, not in a topic yet' };
+const STATUS = { full: 'Solved in full', short: 'Short answer', missing: 'Missing', extra: 'Older or another paper, not in a topic yet', dropped: 'Not in the 2027 syllabus' };
 
 // Opening a question from this page counts as having seen it.
 function useOpened() {
@@ -18,7 +18,7 @@ function Question({ q }: { q: CoverageQuestion }) {
   return (
     <li className={q.status}>
       {q.locked ? <span>{q.ref}</span> : <a href={q.url} target="_blank" rel="noopener" onClick={() => opened(q.url)}>{q.ref}</a>}
-      <span>{STATUS[q.status]}{q.locked && '. Kept unseen for a mock'}</span>
+      <span>{STATUS[q.status]}{q.note && (q.status === 'dropped' ? `: ${q.note}` : `. Partly outside the 2027 syllabus: ${q.note}`)}{q.locked && '. Kept unseen for a mock'}</span>
     </li>
   );
 }
@@ -31,7 +31,7 @@ function Line({ line }: { line: CoverageLine }) {
       <summary>
         <strong>{line.line}</strong>
         <span className="meter" aria-hidden="true">
-          <i className="full" style={{ flexGrow: t.full }} /><i className="short" style={{ flexGrow: t.short }} /><i className="missing" style={{ flexGrow: t.missing }} /><i className="extra" style={{ flexGrow: t.extra }} />
+          <i className="full" style={{ flexGrow: t.full }} /><i className="short" style={{ flexGrow: t.short }} /><i className="missing" style={{ flexGrow: t.missing }} /><i className="extra" style={{ flexGrow: t.all - done - t.missing }} />
         </span>
         <span className={t.missing || !t.all ? 'red' : ''}>{!t.all ? 'No past question' : t.missing ? `${t.missing} missing` : 'Nothing missing since 2016'}</span>
         <span className="soft">{done} of {t.all} done</span>
@@ -93,7 +93,7 @@ export function CoverageView({ wanted }: { wanted?: string }) {
     <main className="page">
       <h1>Coverage</h1>
       <p className="big">{all.missing} of {all.recent} GATE CSE questions since 2016 still need a solution. From all years, {all.full} are solved in full and {all.short} have a short answer.</p>
-      <div className="legend"><span><i className="full" />Solved in full</span><span><i className="short" />Short answer</span><span><i className="missing" />Missing, since 2016</span><span><i className="extra" />Older or another paper, not in a topic yet</span></div>
+      <div className="legend"><span><i className="full" />Solved in full</span><span><i className="short" />Short answer</span><span><i className="missing" />Missing, since 2016</span><span><i className="extra" />Older, another paper, or not in the 2027 syllabus</span></div>
       {subjects.map((s) => (
         <section key={s}><h2>{s}</h2>{c.lines.filter((l) => l.subject === s).map((l) => <Line key={l.line} line={l} />)}</section>
       ))}

@@ -23,7 +23,7 @@ export function papersOf(coverage: Coverage): Paper[] {
       const name = set ? `${year} Set ${set}` : year;
       const paper = papers.get(name) ?? { name, year: Number(year), questions: Array<null>(QUESTIONS).fill(null) };
       papers.set(name, paper);
-      if (line !== LINE_NOT_NAMED) paper.questions[Number(number) - 1] = { line: `${subject}: ${line}`, status: q.status };
+      if (line !== LINE_NOT_NAMED && q.status !== 'dropped') paper.questions[Number(number) - 1] = { line: `${subject}: ${line}`, status: q.status };
     }
   }
   return [...papers.values()].sort((a, b) => a.name.localeCompare(b.name));
