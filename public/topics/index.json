@@ -97,5 +97,19 @@
   "change": "Full workings for minimal cover and projection",
   "explain": 17,
   "solve": 10
+ },
+ {
+  "id": "sql",
+  "name": "SQL",
+  "subject": "Databases",
+  "lines": [
+   "SQL"
+  ],
+  "version": 1,
+  "added": "2026-12-27",
+  "updated": "2026-12-27",
+  "change": "New topic: SQL. 25 past questions in full, 32 short answers.",
+  "explain": 37,
+  "solve": 25
  }
 ]

@@ -27,5 +27,10 @@
     "2-3.1.1": "Kept for a mock paper.",
     "2-3.6.46": "Kept for a mock paper.",
     "2-3.10.1": "Kept for a mock paper."
+  },
+  "sql": {
+    "2-3.21.47": "Kept for a mock paper.",
+    "2-3.21.48": "Kept for a mock paper.",
+    "2-3.21.51": "Belongs to file organization and indexing."
   }
 }

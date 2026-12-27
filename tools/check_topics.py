@@ -42,11 +42,13 @@ def check(entry, topic, keys, step_ids, waiting, coverage):
             if key is None:
                 yield f'{name}: this question is not in questions.json'
             else:
-                if not s.get('opts'):
-                    # A number, or a range such as 6:6. The index writes some numbers as 0.00
-                    low, _, high = key.partition(':')
-                    key = f'{float(low):g}:{float(high or low):g}'
-                if key != answer(s):
+                if s.get('opts'):
+                    right = key == answer(s)
+                else:
+                    # A range such as 6:6. A question with two official answers has two ranges: 819:820;205:205
+                    ranges = [part.partition(':') for part in key.split(';')]
+                    right = any(float(low) <= s['ans'] <= float(high or low) for low, _, high in ranges)
+                if not right:
                     yield f'{name}: the answer is {answer(s)}, but the key says {key}'
             if not s.get('img') and not s.get('ask'):
                 yield f'{name}: the question itself is missing'
