@@ -111,5 +111,19 @@
   "change": "New topic: SQL. 25 past questions in full, 32 short answers.",
   "explain": 37,
   "solve": 25
+ },
+ {
+  "id": "relational-algebra",
+  "name": "Relational algebra",
+  "subject": "Databases",
+  "lines": [
+   "Relational algebra"
+  ],
+  "version": 1,
+  "added": "2026-12-27",
+  "updated": "2026-12-27",
+  "change": "New topic: Relational algebra. 19 past questions in full, 26 short answers.",
+  "explain": 26,
+  "solve": 19
  }
 ]
