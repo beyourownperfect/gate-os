@@ -2,8 +2,9 @@
 // All the others are on the Syllabus page.
 import { shortName } from '../domain/roadmap';
 import type { PaperTopic } from '../domain/paper';
+import { Fold, useFolds } from './Folds';
 
-interface Note { id: string; name: string; line: string }
+interface Note { id: string; name: string; subject: string; line: string }
 interface Props { topics: PaperTopic[]; papers: number; notes: Note[] }
 
 const SHOWN = 5;
@@ -42,14 +43,25 @@ export function StartHere({ topics, papers, notes }: Props) {
   );
 }
 
+// Every topic with a full note, under its subject. A long list scrolls inside the box.
 export function FullNotes({ notes }: { notes: Note[] }) {
+  const folds = useFolds('roadmap', () => true);
   if (!notes.length) return null;
+  const subjects = [...new Set(notes.map((n) => n.subject))].sort();
   return (
-    <section className="start full-notes">
-      <h2>Full notes</h2>
-      <ul>
-        {notes.map((n) => <li key={n.id}><strong>{n.name}</strong><div className="picks"><FullNote note={n} /><PastQuestions line={n.line} name={n.name} /></div></li>)}
-      </ul>
+    <section className="full-notes">
+      <Fold id="full-notes" folds={folds} title={<h2>Full notes</h2>} side={<span className="chip">{notes.length} {notes.length === 1 ? 'topic' : 'topics'}</span>}>
+        <div className="full-notes-list" role="region" aria-label="Full notes by subject" tabIndex={0}>
+          {subjects.map((subject) => (
+            <section key={subject}>
+              <h3>{subject}</h3>
+              <ul>
+                {notes.filter((n) => n.subject === subject).map((n) => <li key={n.id}><strong>{n.name}</strong><div className="picks"><FullNote note={n} /><PastQuestions line={n.line} name={n.name} /></div></li>)}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </Fold>
     </section>
   );
 }

@@ -45,7 +45,7 @@ function PaperView({ coverage }: { coverage: Coverage }) {
   const isBegun = (line: string) => studiedOnce(line) || sessions.some((x) => x.started && linesOf(x).includes(line));
   const tiles = { paper, pages, results, isBegun, onOpen: (index: number) => { last = { paper: paper.name, index }; } };
   const place = (line: string) => topics.findIndex((t) => t.line === line);
-  const notes = sessions.map((x) => ({ id: x.entry.id, name: x.entry.name, line: linesOf(x)[0] })).sort((a, b) => place(a.line) - place(b.line));
+  const notes = sessions.map((x) => ({ id: x.entry.id, name: x.entry.name, subject: x.entry.subject, line: linesOf(x)[0] })).sort((a, b) => place(a.line) - place(b.line));
   const days = daysUntil(EXAM_DAY, new Date());
 
   return (

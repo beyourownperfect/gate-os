@@ -472,15 +472,11 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 }
 
 
-/* ---- Start here and Full notes: two boxes of the same kind, each under its own title */
+/* ---- Start here, beside the paper */
 .start { border: 2px solid var(--sun); border-radius: 8px; background: var(--bg); color: var(--ink); overflow: hidden; }
 .roadmap .start h2 { background: var(--sun); color: #1d1f3b; font-size: 24px; line-height: 1.15; padding: 12px 18px; }
-.start.full-notes { border-color: var(--ink); }
-.roadmap .full-notes h2 { background: var(--ink); color: var(--bg); }
-.full-notes ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 36px; padding-bottom: 6px; }
-.start.full-notes li { border-top: 0; }
 .start > p { padding: 14px 18px 2px; font-size: 16px; line-height: 1.4; }
-.start ol, .start ul { list-style: none; margin: 0; padding: 0 18px; }
+.start ol { list-style: none; margin: 0; padding: 0 18px; }
 .start li { display: grid; gap: 10px; padding: 14px 0; }
 .start li + li { border-top: 1px solid var(--line); }
 .start ol li { grid-template-columns: 18px minmax(0, 1fr); }
@@ -494,6 +490,13 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 .pick:hover { background: var(--mist); }
 .pick.note-pick { background: var(--sun); border-color: var(--sun); color: #1d1f3b; }
 .pick.note-pick:hover { background: #ffd45c; }
+/* ---- Full notes, below the paper: subjects, then topics. The subject stays in sight while its topics scroll. */
+.full-notes-list { position: relative; max-height: 420px; overflow-y: auto; background: var(--bg); scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+.full-notes-list:focus-visible { outline-offset: -4px; }
+.full-notes-list h3 { position: sticky; top: 0; z-index: 1; padding: 9px 18px; background: var(--mist); font-size: 16px; font-weight: 700; }
+.full-notes-list ul { list-style: none; margin: 0; padding: 14px 18px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px 36px; }
+.full-notes-list li { display: grid; gap: 8px; }
+.full-notes-list strong { font-weight: 600; line-height: 1.2; }
 .start-all { display: block; padding: 13px 18px; border-top: 1px solid var(--line); font-weight: 600; }
 
 /* The box stands beside the whole paper. The second row takes the extra height, so the dark header stays short. */
