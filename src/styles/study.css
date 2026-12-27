@@ -493,7 +493,14 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 /* ---- Full notes, below the paper: subjects, then topics. The subject stays in sight while its topics scroll. */
 .full-notes-list { position: relative; max-height: 420px; overflow-y: auto; background: var(--bg); scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
 .full-notes-list:focus-visible { outline-offset: -4px; }
-.full-notes-list h3 { position: sticky; top: 0; z-index: 1; padding: 9px 18px; background: var(--mist); font-size: 16px; font-weight: 700; }
+.fold-strip + .fold-strip { border-top: 1px solid var(--line); }
+.fold-strip > summary { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 20px 8px 18px; background: var(--mist); font-size: 14px; font-weight: 600; list-style: none; }
+.fold-strip > summary::-webkit-details-marker { display: none; }
+.fold-strip > summary::after { content: ''; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
+.fold-strip[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.fold-strip > summary:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.fold-strip > summary:focus-visible { outline-offset: -4px; }
+.fold-strip h3 { flex: 1; font-size: 16px; font-weight: 700; }
 .full-notes-list ul { list-style: none; margin: 0; padding: 14px 18px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px 36px; }
 .full-notes-list li { display: grid; gap: 8px; }
 .full-notes-list strong { font-weight: 600; line-height: 1.2; }

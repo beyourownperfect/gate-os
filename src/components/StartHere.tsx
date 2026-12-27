@@ -47,19 +47,22 @@ export function StartHere({ topics, papers, notes }: Props) {
 export function FullNotes({ notes }: { notes: Note[] }) {
   const folds = useFolds('roadmap', () => true);
   if (!notes.length) return null;
+  const topics = (n: number) => `${n} ${n === 1 ? 'topic' : 'topics'}`;
   const subjects = [...new Set(notes.map((n) => n.subject))].sort();
   return (
     <section className="full-notes">
-      <Fold id="full-notes" folds={folds} title={<h2>Full notes</h2>} side={<span className="chip">{notes.length} {notes.length === 1 ? 'topic' : 'topics'}</span>}>
+      <Fold id="full-notes" folds={folds} title={<h2>Full notes</h2>} side={<span className="chip">{topics(notes.length)}</span>}>
         <div className="full-notes-list" role="region" aria-label="Full notes by subject" tabIndex={0}>
-          {subjects.map((subject) => (
-            <section key={subject}>
-              <h3>{subject}</h3>
-              <ul>
-                {notes.filter((n) => n.subject === subject).map((n) => <li key={n.id}><strong>{n.name}</strong><div className="picks"><FullNote note={n} /><PastQuestions line={n.line} name={n.name} /></div></li>)}
-              </ul>
-            </section>
-          ))}
+          {subjects.map((subject) => {
+            const mine = notes.filter((n) => n.subject === subject);
+            return (
+              <Fold key={subject} id={`full-notes/${subject}`} folds={folds} look="strip" title={<h3>{subject}</h3>} side={<span>{topics(mine.length)}</span>}>
+                <ul>
+                  {mine.map((n) => <li key={n.id}><strong>{n.name}</strong><div className="picks"><FullNote note={n} /><PastQuestions line={n.line} name={n.name} /></div></li>)}
+                </ul>
+              </Fold>
+            );
+          })}
         </div>
       </Fold>
     </section>

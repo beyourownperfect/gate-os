@@ -24,9 +24,9 @@ export function useFolds(page: string, openAtFirst: (id: string) => boolean): Fo
   };
 }
 
-interface Props { id: string; folds: Folds; title: ReactNode; side?: ReactNode; look?: 'bar' | 'row'; name?: string; children: ReactNode }
+interface Props { id: string; folds: Folds; title: ReactNode; side?: ReactNode; look?: 'bar' | 'row' | 'strip'; name?: string; children: ReactNode }
 
-// 'bar' is the dark header of a block. 'row' is a light one inside it, with the arrow on the left.
+// 'bar' is the dark header of a block. 'row' is a light one inside it, with the arrow on the left. 'strip' is a grey header inside a block.
 export function Fold({ id, folds, title, side, look = 'bar', name, children }: Props) {
   const open = folds.isOpen(id);
   return (
