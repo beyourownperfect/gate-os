@@ -4,10 +4,10 @@ import { loadCoverage } from '../data/topics';
 import type { AptitudeLine, Coverage } from '../domain/coverage';
 import { resultsByQuestion, type Result } from '../domain/log';
 import { LOCKED_PAPERS, pageOf, papersOf, QUESTIONS, topicsOf, type Paper } from '../domain/paper';
-import { daysUntil, EXAM_DAY, shortName } from '../domain/roadmap';
+import { daysUntil, EXAM_DAY, shortName, studiedOnce } from '../domain/roadmap';
 import { questionNumber } from '../domain/topic';
 import { AptitudeArt, SeriesBorder } from '../components/AptitudeArt';
-import { StartHere, type Opening } from '../components/StartHere';
+import { FullNotes, StartHere } from '../components/StartHere';
 import { Weight } from '../components/Weight';
 import { STATUS, StatusDot, StatusMenu, statusName } from '../components/StatusMenu';
 import { useStudy } from '../useStudy';
@@ -41,16 +41,11 @@ function PaperView({ coverage }: { coverage: Coverage }) {
   useEffect(() => {
     if (last) document.querySelector(`[data-question="${last.index}"]`)?.scrollIntoView({ block: 'center' });
   }, []);
-  const tiles = { paper, pages, results, onOpen: (index: number) => { last = { paper: paper.name, index }; } };
-  // A topic with concept notes opens them. Any other topic opens its newest question that you have not solved.
-  const opening = (line: string): Opening => {
-    const session = sessions.find((x) => !x.finished && linesOf(x).includes(line));
-    if (session) return { href: `#/topic/${session.entry.id}`, word: session.started ? 'Continue' : 'Start' };
-    const next = [...papers].reverse().flatMap((p) => p.questions).find((q) => q?.line === line && !isSolved(q));
-    return { href: next ? pageOf(next, pages) : '#/syllabus', word: 'Solve' };
-  };
+  // Studied before this app, or started here. It only colours the box, it is not a status.
+  const isBegun = (line: string) => studiedOnce(line) || sessions.some((x) => x.started && linesOf(x).includes(line));
+  const tiles = { paper, pages, results, isBegun, onOpen: (index: number) => { last = { paper: paper.name, index }; } };
   const place = (line: string) => topics.findIndex((t) => t.line === line);
-  const notes = sessions.map((x) => ({ id: x.entry.id, name: x.entry.name, line: linesOf(x)[0] })).sort((a, b) => place(a.line) - place(b.line));
+  const notes = sessions.map((x) => ({ id: x.entry.id, name: x.entry.name, subject: x.entry.subject, line: linesOf(x)[0] })).sort((a, b) => place(a.line) - place(b.line));
   const days = daysUntil(EXAM_DAY, new Date());
 
   return (
@@ -91,17 +86,18 @@ function PaperView({ coverage }: { coverage: Coverage }) {
             </section>
           ) : (
             <>
-              <div className="tile-keys">{STATUS.map(([status, , name]) => <span key={status}><StatusDot status={status} />{name}</span>)}<span className="soft">Click a question to solve it, or its circle to change the status.</span></div>
+              <div className="tile-keys">{STATUS.map(([status, , name]) => <span key={status}><StatusDot status={status} />{name}</span>)}<span><i className="begun-key" />Studied before</span><span className="soft">Click a circle to change it.</span></div>
               <Tiles title="Questions 1 to 25, 1 mark each" from={0} to={25} {...tiles} />
               <Tiles title="Questions 26 to 55, 2 marks each" from={25} to={QUESTIONS} {...tiles} />
             </>
           )}
         </div>
         <div className="side">
-          <StartHere topics={left} papers={papers.length} opening={opening} notes={notes} />
+          <StartHere topics={left} papers={papers.length} notes={notes} />
           <p className="soft">Solved means your last answer was right and sure, or you marked it yourself. Only a timed mock shows what you would score.</p>
         </div>
       </div>
+      <FullNotes notes={notes} />
       <Aptitude lines={coverage.aptitude} />
     </main>
   );
@@ -111,9 +107,9 @@ const Lock = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4
 
 interface TilesProps {
   title: string; from: number; to: number; paper: Paper;
-  pages: Map<string, string>; results: Map<string, Result>; onOpen: (index: number) => void;
+  pages: Map<string, string>; results: Map<string, Result>; isBegun: (line: string) => boolean; onOpen: (index: number) => void;
 }
-function Tiles({ title, from, to, paper, pages, results, onOpen }: TilesProps) {
+function Tiles({ title, from, to, paper, pages, results, isBegun, onOpen }: TilesProps) {
   return (
     <section>
       <h2>{title}</h2>
@@ -121,10 +117,10 @@ function Tiles({ title, from, to, paper, pages, results, onOpen }: TilesProps) {
         {paper.questions.slice(from, to).map((q, k) => {
           const i = from + k;
           if (!q) return <div key={i} className="tile"><strong>{i + 1}</strong><span>Not in the 2027 syllabus</span></div>;
-          const number = questionNumber(q.url), result = results.get(number), page = pageOf(q, pages);
+          const number = questionNumber(q.url), result = results.get(number), page = pageOf(q, pages), begun = isBegun(q.line);
           return (
-            <div key={i} className={`tile is-${result ?? 'new'}`}>
-              <a href={page} data-question={i} onClick={() => onOpen(i)} aria-label={`Question ${i + 1}, ${shortName(q.line)}, ${statusName(result)}`}>
+            <div key={i} className={`tile is-${result ?? (begun ? 'begun' : 'new')}`}>
+              <a href={page} data-question={i} onClick={() => onOpen(i)} aria-label={`Question ${i + 1}, ${shortName(q.line)}, ${statusName(result)}${begun ? ', studied before' : ''}`}>
                 <strong>{i + 1}</strong><span>{shortName(q.line)}</span>
               </a>
               <StatusMenu number={number} name={`Question ${i + 1}`} page={page} result={result} />

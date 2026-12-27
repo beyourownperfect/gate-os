@@ -77,6 +77,23 @@ const SHORT: Record<string, string> = {
 export const shortName = (line: string): string => SHORT[line] ?? line.slice(line.indexOf(': ') + 2);
 export const shortNames = (): string[] => Object.keys(SHORT);
 
+// Studied once before this app, as Sandeep said on 26 December 2026. Not revised, so they need recovery.
+const STUDIED_ONCE = new Set([
+  'Databases: Transactions and concurrency control', // about 70% of the lecture
+  'Databases: Relational algebra', 'Databases: SQL', 'Databases: Normal forms',
+  'Digital Logic: Boolean algebra',
+  'Programming in C: Programming in C', 'Data Structures: Arrays', 'Data Structures: Linked lists',
+  'Operating Systems: System calls, processes, threads',
+  'Computer Networks: Layering and switching', 'Computer Networks: Data link layer: error detection, medium access, Ethernet',
+  'Computer Networks: Routing: distance vector and link state', 'Computer Networks: TCP flow and congestion control, sockets', 'Computer Networks: DNS and HTTP',
+  'Algorithms: Asymptotic time and space complexity',
+  'Theory of Computation: Regular expressions and finite automata',
+  'Discrete Mathematics: Propositional and first order logic',
+  'Discrete Mathematics: Combinatorics: counting, recurrences, generating functions',
+]);
+export const studiedOnce = (line: string): boolean => STUDIED_ONCE.has(line);
+export const studiedOnceNames = (): string[] => [...STUDIED_ONCE];
+
 export const EXAM_DAY = '2027-02-06';
 
 export function daysUntil(day: string, now: Date): number {
