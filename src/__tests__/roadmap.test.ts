@@ -5,7 +5,7 @@ import type { Coverage } from '../domain/coverage';
 import { isRight, keyText, type OfficialQuestion } from '../domain/officialAnswer';
 import { LINE_NOT_NAMED, LOCKED_PAPERS, pageOf, papersOf, questionPages, topicsOf } from '../domain/paper';
 import type { Step, Topic } from '../domain/topic';
-import { daysUntil, shortNames } from '../domain/roadmap';
+import { daysUntil, shortNames, studiedOnceNames } from '../domain/roadmap';
 
 const coverage = file as unknown as Coverage;
 const lines = coverage.lines.filter((l) => l.line !== LINE_NOT_NAMED).map((l) => `${l.subject}: ${l.line}`);
@@ -18,6 +18,7 @@ it('every syllabus line that was asked has a short name, and every short name is
 });
 
 it('every line marked as studied once is a real syllabus line', () => {
+  expect(studiedOnceNames().filter((n) => !lines.includes(n))).toEqual([]);
 });
 
 it('shows the 14 open papers from 2016 to 2026, and only leaves out what the syllabus does not name', () => {
