@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Fold, FoldAll, useFolds, type Folds } from '../components/Folds';
 import { NoteBody, Paragraphs, TAG } from '../components/NoteBody';
 import { Pictures } from '../components/pictures/Pictures';
+import { countOwn } from '../data/ownPictures';
 import { pictureUrl } from '../data/topics';
 import { topicState, type Result } from '../domain/log';
 import { marksOf } from '../domain/marks';
@@ -97,6 +98,7 @@ export function NoteView({ topicId, topic, wanted }: { topicId: string; topic: T
       <main>
         <h1>{topic.short}: your full note</h1>
         <p className="big">{topic.noteLead ?? 'In the order of your RemNote pages. The box on top of each part is the short answer. The drawings follow it.'}</p>
+        {!countOwn().length && <p className="soft own-missing">Your own screenshots are not on this device yet. <a href="#/backup">Add your picture file</a></p>}
         <div className="row"><FoldAll ids={parts.map((s) => s.id)} folds={folds} what="ideas" close="Close all and test yourself" />
           {parts.every((s) => !folds.isOpen(s.id)) && <span className="soft">Say each answer out loud, then open it.</span>}</div>
         {groups.map((g) => {

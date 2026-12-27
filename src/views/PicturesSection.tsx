@@ -16,7 +16,7 @@ export function PicturesSection() {
   };
   return (
     <>
-      <p>{own ? `This device shows ${own} of your original pictures.` : 'The website shows clean copies of some pictures from your notes. Add your picture file to see your originals instead.'}</p>
+      <p>{own ? `This device shows ${own} of your own screenshots in the notes, in the places where they explain more than a drawing.` : 'Your own screenshots are not on this device yet. Add your picture file, and the notes show them in the places where they explain more than a drawing.'}</p>
       <p>They stay on this device{sync.repo ? ' and in your private repository, which brings them to your other device' : '. If you sync, they also reach your other device through your private repository'}. They are never on the website.</p>
       <div className="row">
         <label className="btn">{own ? 'Add a newer picture file' : 'Add my picture file'}

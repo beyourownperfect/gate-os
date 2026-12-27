@@ -56,21 +56,6 @@
   "solve": 16
  },
  {
-  "id": "relational-model",
-  "name": "Keys and dependencies",
-  "subject": "Databases",
-  "lines": [
-   "Relational model and integrity constraints",
-   "Normal forms"
-  ],
-  "version": 2,
-  "added": "2026-12-26",
-  "updated": "2026-12-26",
-  "change": "New topic: tables, keys, foreign keys and functional dependencies. 18 past questions in full, 22 short answers.",
-  "explain": 25,
-  "solve": 18
- },
- {
   "id": "normal-forms",
   "name": "Normal forms",
   "subject": "Databases",
@@ -85,16 +70,31 @@
   "solve": 13
  },
  {
+  "id": "relational-model",
+  "name": "Keys and dependencies",
+  "subject": "Databases",
+  "lines": [
+   "Relational model and integrity constraints",
+   "Normal forms"
+  ],
+  "version": 3,
+  "added": "2026-12-26",
+  "updated": "2026-12-27",
+  "change": "Full workings for minimal cover and projection",
+  "explain": 25,
+  "solve": 18
+ },
+ {
   "id": "decomposition",
   "name": "Decomposition",
   "subject": "Databases",
   "lines": [
    "Normal forms"
   ],
-  "version": 2,
+  "version": 3,
   "added": "2026-12-26",
-  "updated": "2026-12-26",
-  "change": "New topic: lossless join, chase test, dependency preservation, 3NF and BCNF. 10 past questions in full, 6 short answers.",
+  "updated": "2026-12-27",
+  "change": "Full workings for minimal cover and projection",
   "explain": 17,
   "solve": 10
  }
