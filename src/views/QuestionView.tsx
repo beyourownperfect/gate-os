@@ -7,6 +7,7 @@ import { seenBefore, topicState } from '../domain/log';
 import { isRight, keyText, PAPERS, type OfficialQuestion } from '../domain/officialAnswer';
 import { asList, LETTERS, type PastQuestionStep } from '../domain/topic';
 import { play } from '../fun/sounds';
+import { cameFrom } from '../cameFrom';
 import { go } from '../useRoute';
 import { useStudy } from '../useStudy';
 import { DoubtBox } from './session/DoubtBox';
@@ -22,7 +23,7 @@ export function QuestionView({ number }: { number: string }) {
   return (
     <main className="page">
       <p>{failed ? 'This question did not load. Check your connection and reload the page.' : question === null ? 'This question is not in GateOS.' : 'Loading the question…'}</p>
-      <a href="#/">Back to the paper</a>
+      <a href={`#/${cameFrom().page}`}>{cameFrom().back}</a>
     </main>
   );
 }
@@ -57,7 +58,7 @@ function Question({ number, question: q }: { number: string; question: OfficialQ
     if (saved) { play(right ? 'right' : 'wrong'); setSure(isSure); }
   };
   const leave = async () => {
-    if (!why.trim() || (await record({ ...entry, kind: 'cause', id: `${visit.attempt}-cause`, brokeAt: null, why: why.trim() }))) go('');
+    if (!why.trim() || (await record({ ...entry, kind: 'cause', id: `${visit.attempt}-cause`, brokeAt: null, why: why.trim() }))) go(cameFrom().page);
   };
   let head = `${sure ? 'You were sure, but the answer is' : 'The answer is'} ${keyText(q)}`;
   if (right) head = sure ? 'Correct, and you were sure' : 'Correct, but you were not sure';
@@ -66,7 +67,7 @@ function Question({ number, question: q }: { number: string; question: OfficialQ
     <div className="session one">
       <main>
         <div className="column">
-          <a href="#/">Back to the paper</a>
+          <a href={`#/${cameFrom().page}`}>{cameFrom().back}</a>
           <span className="kind">Past question</span>
           <h1 className="ref">{q.ref}</h1>
           <p className="soft turn">Swipe the question sideways to read it, or turn your phone.</p>
@@ -102,7 +103,7 @@ function Question({ number, question: q }: { number: string; question: OfficialQ
               </div>
               {solution && <Solution step={solution} right={right} mine={asList(answer)} variation={variation} onVariation={setVariation}>{null}</Solution>}
               {!right && <label>Why did I get it wrong? It goes into your gap list.<textarea id="why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} /></label>}
-              <button className="btn go" onClick={() => void leave()}>Back to the paper</button>
+              <button className="btn go" onClick={() => void leave()}>{cameFrom().back}</button>
             </>
           )}
           <OwnWork number={number} entry={entry} level={mine.understood[number]} answered={answered} />

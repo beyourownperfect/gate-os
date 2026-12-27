@@ -1,6 +1,7 @@
 // The whole 2027 syllabus: every line with its past questions, and how you did on them.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { shortName } from '../domain/roadmap';
+import { fromQuestion } from '../cameFrom';
 import { StatusMenu } from '../components/StatusMenu';
 import { Weight } from '../components/Weight';
 import { Fold, FoldAll, useFolds } from '../components/Folds';
@@ -15,21 +16,41 @@ import { linesOf, useSessions, type Session } from '../useSessions';
 import { useTopicFiles } from '../useTopicSteps';
 
 interface Shared {
+  leave: (line: string, question: string) => void;
   results: Map<string, Result>; pages: Map<string, string>; shorts: Map<string, string>; questions: Record<string, OfficialQuestion>;
   solved: Set<string>; // paper questions with a full solution of their own
   marks: Map<string, number>; most: number; // what each line brings in one paper on average
   sessions: Session[]; show: Show;
+  back?: string; // the line you left for a question
+  wanted?: string; // the line that a link on the first screen asks for
 }
 
 type Show = 'all' | 'open' | 'gap' | 'again';
 const SHOW: Array<[Show, string]> = [['all', 'All questions'], ['open', 'Not solved yet'], ['gap', 'My mistakes'], ['again', 'Not sure']];
 const fits = (show: Show, r: Result | undefined) => show === 'all' || (show === 'open' ? r !== 'ok' : r === show);
 
+// Where you were, so that coming back from a question shows the same place. Kept for this tab only, also after a reload.
+interface Place { show: Show; words: string; line: string; question: string }
+const PLACE = 'gateos-syllabus-place';
+const readPlace = (): Place | null => { try { return JSON.parse(sessionStorage.getItem(PLACE) ?? 'null') as Place | null; } catch { return null; } };
+const keepPlace = (place: Place) => { try { sessionStorage.setItem(PLACE, JSON.stringify(place)); } catch { /* then you come back to the top */ } };
+
 // A question on GATE Overflow. Opening it counts as having seen it.
 function Outside({ q }: { q: { ref: string; url: string } }) {
   const { record } = useStudy();
   const opened = () => void record({ kind: 'opened', topic: 'coverage', step: '', attempt: crypto.randomUUID(), question: questionNumber(q.url) });
   return <a href={q.url} target="_blank" rel="noopener" onClick={opened}>{q.ref}</a>;
+}
+
+// One question of a list, with its status.
+function Row({ q, link, side, shared }: { q: { ref: string; url: string }; link: ReactNode; side?: string; shared: Shared }) {
+  const number = questionNumber(q.url);
+  return (
+    <li data-number={number}>
+      {link}
+      <span className="line-side">{side && <span className="soft">{side}</span>}<StatusMenu number={number} name={q.ref} page={shared.pages.get(number) ?? ''} result={shared.results.get(number)} /></span>
+    </li>
+  );
 }
 
 const isHere = (q: CoverageQuestion, { pages, questions }: Shared) => !q.locked && (pages.has(questionNumber(q.url)) || questionNumber(q.url) in questions);
@@ -50,13 +71,16 @@ const nextIn = (line: CoverageLine, shared: Shared) => line.questions.find((q) =
 function Line({ line, shared, found }: { line: CoverageLine; shared: Shared; found: boolean }) {
   const { results, pages, shorts, show } = shared, name = `${line.subject}: ${line.line}`, marks = shared.marks.get(name) ?? 0;
   const notes = shared.sessions.filter((s) => linesOf(s).includes(name)), next = nextIn(line, shared);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(shared.back === name || shared.wanted === name), [start] = useState(open);
+  const status = (q: { url: string }) => results.get(questionNumber(q.url));
   const here = line.questions.filter((q) => isHere(q, shared)), short = line.questions.filter((q) => !isHere(q, shared) && shorts.has(questionNumber(q.url)));
   const outside = line.questions.filter((q) => !isHere(q, shared) && !short.includes(q) && !q.locked && q.status !== 'dropped');
+  // Extra practice is a choice, so it is not part of "Not solved yet".
+  const extra = show === 'open' ? [] : outside.filter((q) => fits(show, status(q))), tried = outside.filter((q) => status(q) === 'ok').length;
   const locked = line.questions.filter((q) => q.locked).length;
   const { ok, again, gap } = score([line], shared);
   return (
-    <details className="coverage-line" open={found || undefined} onToggle={(e) => { if (e.target === e.currentTarget) setOpen(e.currentTarget.open); }}>
+    <details id={name} className="coverage-line" open={found || start || undefined} onToggle={(e) => { if (e.target === e.currentTarget) setOpen(e.currentTarget.open); }}>
       <summary>
         <span><strong>{line.line}</strong><Weight value={marks} most={shared.most}>{marks < 0.1 ? 'under 0.1' : marks.toFixed(1)} marks a paper</Weight></span>
         <span className="meter" aria-hidden="true">
@@ -68,20 +92,25 @@ function Line({ line, shared, found }: { line: CoverageLine; shared: Shared; fou
         <>
           {(next || notes.length > 0) && (
             <div className="line-tools">
-              {next && <a className="btn small go" href={pageOf(next, pages)}>Solve the next one</a>}
+              {next && <a className="btn small go" href={pageOf(next, pages)} onClick={() => shared.leave(name, questionNumber(next.url))}>Solve the next one</a>}
               {notes.map((s) => <a key={s.entry.id} href={`#/topic/${s.entry.id}`}>Concept notes: {s.entry.name}</a>)}
             </div>
           )}
-          <ul>{here.filter((q) => fits(show, results.get(questionNumber(q.url)))).map((q) => {
-            const number = questionNumber(q.url), page = pageOf(q, pages);
-            return <li key={q.id}><a href={pageOf(q, pages)}>{q.ref}</a>
-              <span className="line-side">{(pages.has(number) || shared.solved.has(number)) && <span className="soft">Full solution</span>}<StatusMenu number={number} name={q.ref} page={page} result={results.get(number)} /></span></li>;
-          })}{show === 'all' && short.map((q) => <li key={q.id}><a href={shorts.get(questionNumber(q.url))}>{q.ref}</a><span className="soft">Short answer</span></li>)}</ul>
+          <ul>
+            {here.filter((q) => fits(show, status(q))).map((q) => (
+              <Row key={q.id} q={q} shared={shared} side={pages.has(questionNumber(q.url)) || shared.solved.has(questionNumber(q.url)) ? 'Full solution' : undefined}
+                link={<a href={pageOf(q, pages)} onClick={() => shared.leave(name, questionNumber(q.url))}>{q.ref}</a>} />
+            ))}
+            {short.filter((q) => fits(show, status(q))).map((q) => (
+              <Row key={q.id} q={q} shared={shared} side="Short answer" link={<a href={shorts.get(questionNumber(q.url))} onClick={() => shared.leave(name, questionNumber(q.url))}>{q.ref}</a>} />
+            ))}
+          </ul>
           {show === 'all' && locked > 0 && <p className="soft">{locked} more {locked === 1 ? 'is' : 'are'} in the papers kept for your mocks.</p>}
-          {show === 'all' && outside.length > 0 && (
-            <details className="fold"><summary>Extra practice: {outside.length} older or from other papers</summary><div>
-              <p className="soft">These open on GATE Overflow.</p><ul>{outside.map((q) => <li key={q.id}><Outside q={q} /></li>)}</ul>
-            </div></details>
+          {extra.length > 0 && (
+            <details className="fold" open={show !== 'all' || undefined}>
+              <summary>Extra practice: {extra.length} older or from other papers{tried > 0 && `, ${tried} solved`}</summary>
+              <div><p className="soft">These open on GATE Overflow. Mark them here when you have solved them.</p><ul>{extra.map((q) => <Row key={q.id} q={q} shared={shared} link={<Outside q={q} />} />)}</ul></div>
+            </details>
           )}
         </>
       )}
@@ -91,15 +120,16 @@ function Line({ line, shared, found }: { line: CoverageLine; shared: Shared; fou
 
 const KIND = { paper: 'GATE CSE', locked: 'Kept for a mock', extra: 'Another paper, extra practice' };
 
-function Aptitude({ lines, wanted }: { lines: AptitudeLine[]; wanted?: string }) {
+function Aptitude({ lines, wanted, shared }: { lines: AptitudeLine[]; wanted?: string; shared: Shared }) {
   const count = (kind: AptitudeQuestion['kind']) => lines.flatMap((l) => l.questions).filter((q) => q.kind === kind).length;
   return (
     <>
       <p>2015 to 2026: {count('paper')} questions from GATE CSE papers and {count('extra')} from other papers. They open on GATE Overflow. {count('locked')} more wait for your mocks.</p>
       {lines.map((l) => (
         <details key={l.line} id={l.line} className="coverage-line" open={l.line === wanted}>
-          <summary><strong>{l.line}</strong><span className="soft">{l.questions.length} questions</span></summary>
-          <ul>{l.questions.map((q) => <li key={q.id}>{q.kind === 'locked' ? <span>{q.ref}</span> : <Outside q={q} />}<span className="soft">{KIND[q.kind]}</span></li>)}</ul>
+          <summary><strong>{l.line}</strong><span className="soft">{l.questions.filter((q) => shared.results.get(questionNumber(q.url)) === 'ok').length} of {l.questions.length} solved</span></summary>
+          <ul>{l.questions.map((q) => (q.kind === 'locked' ? <li key={q.id}><span>{q.ref}</span><span className="soft">{KIND.locked}</span></li>
+            : <Row key={q.id} q={q} shared={shared} side={KIND[q.kind]} link={<Outside q={q} />} />))}</ul>
         </details>
       ))}
     </>
@@ -113,26 +143,33 @@ export function SyllabusView({ wanted }: { wanted?: string }) {
   const [data, setData] = useState<[Coverage, Record<string, OfficialQuestion>, string[]] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => { Promise.all([loadCoverage(), loadQuestions(), loadSolved()]).then(setData).catch(() => setFailed(true)); }, []);
-  // The first screen links to one aptitude list, for example #/syllabus/Verbal aptitude
-  useEffect(() => { if (data && wanted) document.getElementById(wanted)?.scrollIntoView(); }, [data, wanted]);
+  // The first screen links to one topic or aptitude list, for example #/syllabus/Verbal aptitude
+  useEffect(() => { if (data && wanted) requestAnimationFrame(() => document.getElementById(wanted)?.scrollIntoView()); }, [data, wanted]);
   const pages = useMemo(() => questionPages(Object.fromEntries(Object.entries(files).map(([id, f]) => [id, f.steps]))), [files]), shorts = useMemo(() => shortAnswerPages(files), [files]);
   const results = useMemo(() => resultsByQuestion(log), [log]);
   const { sessions } = useSessions();
   const topics = useMemo(() => (data ? topicsOf(data[0], papersOf(data[0])) : []), [data]);
-  const [show, setShow] = useState<Show>('all'), [words, setWords] = useState('');
-  const folds = useFolds('syllabus', (id) => id === APTITUDE && Boolean(wanted));
-  // The link to one aptitude list opens its header too.
-  useEffect(() => { if (wanted) folds.set([APTITUDE], true); }, [wanted]);
+  const [place] = useState(() => (!wanted && fromQuestion() ? readPlace() : null));
+  const [show, setShow] = useState<Show>(place?.show ?? 'all'), [words, setWords] = useState(place?.words ?? '');
+  // Back from a question: show it again.
+  useEffect(() => {
+    if (data && place) requestAnimationFrame(() => document.querySelector(`[data-number="${place.question}"]`)?.scrollIntoView({ block: 'center' }));
+  }, [data, place]);
+  const folds = useFolds('syllabus', () => false);
+  // Such a link opens the header around it too. A topic is written as "subject: topic".
+  useEffect(() => { if (wanted) folds.set([wanted.includes(': ') ? wanted.split(': ')[0] : APTITUDE], true); }, [wanted]);
   if (!data) return <main className="page"><p>{failed ? 'The syllabus did not load. Reload the page to try again.' : 'Loading…'}</p></main>;
   const [coverage, questions, solved] = data;
   const marks = new Map(topics.map((t) => [t.line, t.marks])), weight = (l: CoverageLine) => marks.get(`${l.subject}: ${l.line}`) ?? 0;
-  const shared: Shared = { results, pages, shorts, questions, solved: new Set(solved), marks, most: topics[0].marks, sessions, show };
+  const shared: Shared = { results, pages, shorts, questions, solved: new Set(solved), marks, most: topics[0].marks, sessions, show, back: place?.line, wanted, leave: (line, question) => keepPlace({ show, words, line, question }) };
   // Searching or filtering shows only what fits, already open.
   const looking = words.trim().toLowerCase(), found = Boolean(looking) || show !== 'all';
   const all = coverage.lines.filter((l) => l.line !== LINE_NOT_NAMED).sort((a, b) => weight(b) - weight(a));
   const lines = all.filter((l) => `${l.subject} ${l.line} ${shortName(`${l.subject}: ${l.line}`)}`.toLowerCase().includes(looking)
-    && (show === 'all' || l.questions.some((q) => isHere(q, shared) && fits(show, results.get(questionNumber(q.url))))));
+    && (show === 'all' || l.questions.some((q) => !q.locked && (show !== 'open' || isHere(q, shared)) && fits(show, results.get(questionNumber(q.url))))));
   const total = (name: string) => all.filter((l) => l.subject === name).reduce((sum, l) => sum + weight(l), 0);
+  const aptitude = coverage.aptitude.map((l) => ({ ...l, questions: l.questions.filter((q) => q.kind !== 'locked' && fits(show, results.get(questionNumber(q.url)))) })).filter((l) => l.questions.length);
+  const aptitudeFound = (show === 'gap' || show === 'again') && !looking && aptitude.length > 0;
   const subjects = [...new Set(lines.map((l) => l.subject))].sort((a, b) => total(b) - total(a)), whole = score(all, shared);
   return (
     <main className="page">
@@ -144,7 +181,7 @@ export function SyllabusView({ wanted }: { wanted?: string }) {
       </div>
       <div className="legend"><span><i className="full" />Solved</span><span><i className="unsure" />Not sure</span><span><i className="missing" />Mistake</span><span><i className="extra" />Not done</span></div>
       {!found && <div className="row"><FoldAll ids={[...subjects, APTITUDE]} folds={folds} what="subjects" /></div>}
-      {found && !lines.length && <p>{show === 'all' ? 'No topic has these words. Try a shorter word.' : 'Nothing fits. Choose "All questions" to see everything again.'}</p>}
+      {found && !lines.length && !aptitudeFound && <p>{show === 'all' ? 'No topic has these words. Try a shorter word.' : 'Nothing fits. Choose "All questions" to see everything again.'}</p>}
       {subjects.map((name) => {
         const mine = lines.filter((l) => l.subject === name), n = score(all.filter((l) => l.subject === name), shared);
         const body = <div className="fold-body">{mine.map((l) => <Line key={`${l.line} ${found}`} line={l} shared={shared} found={found} />)}</div>;
@@ -157,8 +194,13 @@ export function SyllabusView({ wanted }: { wanted?: string }) {
         );
       })}
       {!found && <Fold id={APTITUDE} folds={folds} title={<h2>{APTITUDE}</h2>}>
-        <div className="fold-body"><Aptitude lines={coverage.aptitude} wanted={wanted} /></div>
+        <div className="fold-body"><Aptitude lines={coverage.aptitude} wanted={wanted} shared={shared} /></div>
       </Fold>}
+      {aptitudeFound && (
+        <section><h2>{APTITUDE}</h2><div className="fold-body">{aptitude.map((l) => (
+          <div key={l.line} className="coverage-line"><strong>{l.line}</strong><ul>{l.questions.map((q) => <Row key={q.id} q={q} shared={shared} link={<Outside q={q} />} />)}</ul></div>
+        ))}</div></section>
+      )}
     </main>
   );
 }

@@ -104,9 +104,12 @@ it('lists questions from the papers until they are right, sure and unaided', () 
     13: { ref: 'GATE CSE 2018, Question 50', w: 1, h: 1, kind: 'number' as const, ranges: [[219, 219]] as Array<[number, number]> },
   };
   const log = [answer('12', { answer: [0], right: false }), cause('12', null, 'misread it'), answer('13', { answer: 219, sure: false })];
-  expect(paperGaps(questions, topicState(log, 't'), new Map([['12', 'Parsing']])).map(gapLine)).toEqual([
+  expect(paperGaps(questions, topicState(log, 't'), new Map([['12', { ref: 'GATE CSE 2019, Question 12', topic: 'Parsing', url: '' }]])).map(gapLine)).toEqual([
     'GATE CSE 2018, Question 3 (Parsing). Missed. I answered A and was sure. The answer is C. Why: misread it',
     'GATE CSE 2018, Question 50. Right, but not sure or with help.',
   ]);
+  // Extra practice has no official answer here. A mistake you marked yourself is listed, and opens where the question is.
+  const extra = paperGaps({}, topicState([{ ...base('77'), kind: 'status', status: 'gap', question: '77' }], 't'), new Map([['77', { ref: 'GATE IT 2006, Question 31', topic: 'Cache', url: 'https://gateoverflow.in/77' }]]));
+  expect(extra).toMatchObject([{ step: '77', kind: 'missed', url: 'https://gateoverflow.in/77' }]);
   expect(paperGaps(questions, topicState([...log, answer('12', { answer: [2] }), answer('13', { answer: 219 })], 't'), new Map())).toEqual([]);
 });

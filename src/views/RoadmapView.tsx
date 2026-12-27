@@ -49,6 +49,8 @@ function PaperView({ coverage }: { coverage: Coverage }) {
     const next = [...papers].reverse().flatMap((p) => p.questions).find((q) => q?.line === line && !isSolved(q));
     return { href: next ? pageOf(next, pages) : '#/syllabus', word: 'Solve' };
   };
+  const place = (line: string) => topics.findIndex((t) => t.line === line);
+  const notes = sessions.map((x) => ({ id: x.entry.id, name: x.entry.name, line: linesOf(x)[0] })).sort((a, b) => place(a.line) - place(b.line));
   const days = daysUntil(EXAM_DAY, new Date());
 
   return (
@@ -96,7 +98,7 @@ function PaperView({ coverage }: { coverage: Coverage }) {
           )}
         </div>
         <div className="side">
-          <StartHere topics={left} papers={papers.length} opening={opening} />
+          <StartHere topics={left} papers={papers.length} opening={opening} notes={notes} />
           <p className="soft">Solved means your last answer was right and sure, or you marked it yourself. Only a timed mock shows what you would score.</p>
         </div>
       </div>

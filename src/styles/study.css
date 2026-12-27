@@ -485,6 +485,15 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 .start small { font-size: 14px; line-height: 1.3; color: var(--soft); }
 .start em { font-style: normal; font-weight: 600; font-size: 15px; border: 2px solid currentColor; border-radius: 8px; padding: 6px 12px; min-width: 88px; text-align: center; }
 .start li:first-child em { background: var(--sun); border-color: var(--sun); color: #1d1f3b; }
+.start-jumps { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0 8px 10px 36px; }
+.start .start-jumps a { display: inline-block; padding: 4px 0; font-size: 15px; font-weight: 600; color: var(--green-text); text-decoration: underline; text-underline-offset: 3px; }
+.paper-body .start h3 { font-size: 16px; font-weight: 700; }
+.start-notes { padding: 12px 18px; border-top: 1px solid var(--line); }
+.start-notes ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.start .start-notes li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; padding: 5px 0; border: 0; font-size: 15px; }
+.start-notes span { display: flex; gap: 14px; }
+.start .start-notes a { display: inline; padding: 4px 0; font-weight: 600; color: var(--green-text); text-decoration: underline; text-underline-offset: 3px; }
+.start .start-notes a:hover { background: none; }
 .start-all { display: block; padding: 13px 18px; border-top: 1px solid var(--line); font-weight: 600; }
 
 /* The box stands beside the whole paper, from the year picker down. On a phone it comes first. */
@@ -556,6 +565,17 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 .my-solution img { border: 1px solid var(--line); border-radius: 6px; }
 
 /* ---- Concept Notes */
+.method { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+.method li { counter-increment: step; display: grid; gap: 4px; align-content: start; padding-top: 12px; border-top: 3px solid var(--sun); font-size: 15px; line-height: 1.4; }
+.method li::before { content: counter(step); font-size: 24px; font-weight: 800; line-height: 1; }
+.method strong { font-size: 17px; line-height: 1.25; }
+.method span { color: var(--soft); }
+@media (max-width: 860px) {
+  .method { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .method li { grid-template-columns: 24px minmax(0, 1fr); gap: 2px 10px; }
+  .method span { grid-column: 2; }
+  .topic-bar .pair { margin-left: 0; }
+}
 .topic-bar .pair { display: flex; gap: 4px; padding-left: 12px; margin-left: 8px; border-left: 2px solid var(--line); }
 .concepts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 .concept { border: 2px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
@@ -569,3 +589,9 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 .finder :is(input, select) { min-height: 48px; width: 100%; padding: 0 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; }
 .line-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 6px 4px 12px 18px; }
 @media (max-width: 640px) { .finder { grid-template-columns: minmax(0, 1fr); } }
+
+/* A question and its status stay on one line, also on a phone. A line that a link asks for stops below the header. */
+.page .coverage-line li[data-number] { flex-wrap: nowrap; }
+.coverage-line li[data-number] > a { min-width: 0; }
+.coverage-line li[data-number] .line-side { flex: none; margin-left: auto; }
+.coverage-line { scroll-margin-top: 76px; }

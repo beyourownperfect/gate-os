@@ -19,13 +19,14 @@ export interface Gap {
   broke?: string; // the idea that broke down
   why?: string;
   doubt?: string;
+  url?: string; // where it opens, if not on its page in the app
   feel?: string; // how well you said you understood it
 }
 
 const kindOf = (result: Result | undefined): GapKind => (result === 'gap' ? 'missed' : result === 'again' ? 'unsure' : 'doubt');
 export const GAP_LABEL: Record<GapKind, string> = { missed: 'Missed', unsure: 'Right, but not sure or with help', doubt: 'Saved doubt' };
 
-function gapOf(id: string, state: TopicState, about: Pick<Gap, 'title' | 'about' | 'explain'>, key: string, brokeName?: (idea: string) => string | undefined): Gap[] {
+function gapOf(id: string, state: TopicState, about: Pick<Gap, 'title' | 'about' | 'explain' | 'url'>, key: string, brokeName?: (idea: string) => string | undefined): Gap[] {
   const result = state.results[id], doubt = state.doubts[id], level = state.understood[id] ?? 0, answer = state.answers[id], cause = state.causes[id];
   if (result !== 'gap' && result !== 'again' && !doubt && !level) return [];
   const gap: Gap = { step: id, ...about, kind: kindOf(result) };
@@ -46,10 +47,16 @@ function gapOf(id: string, state: TopicState, about: Pick<Gap, 'title' | 'about'
 export const topicGaps = (steps: Step[], state: TopicState): Gap[] =>
   steps.flatMap((s) => gapOf(s.id, state, { title: s.q, explain: s.k === 'say' }, answerText(s), (idea) => steps.find((x) => x.id === idea)?.q));
 
-// The same for questions answered from a paper, where only the official answer is known. `about` gives each question's syllabus topic.
-export const paperGaps = (questions: Record<string, OfficialQuestion>, state: TopicState, about: Map<string, string>): Gap[] =>
-  Object.keys({ ...state.results, ...state.doubts, ...state.understood }).filter((n) => questions[n])
-    .flatMap((n) => gapOf(n, state, { title: questions[n].ref, about: about.get(n) }, keyText(questions[n])));
+// A past question by its number: its name, its syllabus topic, and where it opens.
+export interface About { ref: string; topic?: string; url: string }
+
+// The same for questions that are in no topic. Only the ones from the papers have an official answer here.
+export const paperGaps = (questions: Record<string, OfficialQuestion>, state: TopicState, about: Map<string, About>): Gap[] =>
+  Object.keys({ ...state.results, ...state.doubts, ...state.understood }).flatMap((n) => {
+    const q = questions[n], a = about.get(n);
+    if (!q && !a) return [];
+    return gapOf(n, state, { title: q?.ref ?? a!.ref, about: a?.topic, url: q ? undefined : a!.url }, q ? keyText(q) : '');
+  });
 
 // One gap as a line of text.
 export function gapLine(g: Gap): string {

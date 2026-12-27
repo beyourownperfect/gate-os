@@ -1,4 +1,5 @@
-// Concept Notes: every concept from end to end. Learn it in a session, read the full note, see what GATE asks.
+// Concept Notes: every concept from end to end, by one method: the traversal through questions.
+// In the code, one traversal of a topic is called a session.
 import { NotesBar } from '../components/NotesBar';
 import { useSessions, type Session } from '../useSessions';
 import { useTopicFiles } from '../useTopicSteps';
@@ -20,6 +21,14 @@ function Concept({ session: s, matters, latest }: { session: Session; matters: b
   );
 }
 
+const METHOD: Array<[string, string]> = [
+  ['Explain the idea', 'Say it out loud before you open the note.'],
+  ['Answer its past questions', 'Say how sure you are, so you know which answers to trust.'],
+  ['Go through the answer', 'See each step, the fast way, and why the other options are wrong.'],
+  ['Change one thing', 'Solve it again with one part changed.'],
+  ['Close the gaps', 'What you missed comes back until you get it right and sure.'],
+];
+
 export function ConceptsView() {
   const { sessions } = useSessions(), files = useTopicFiles();
   const subjects = [...new Set(sessions.map((s) => s.entry.subject))].sort();
@@ -28,8 +37,9 @@ export function ConceptsView() {
     <>
       <NotesBar here="sessions" />
       <main className="page wide">
-        <h1>Your sessions</h1>
-        <p className="big">One concept from end to end: explain it, solve its past questions, then read the full note.</p>
+        <h1>Traversal through questions</h1>
+        <p className="big">One method for every topic. You learn it by going through its questions and their answers.</p>
+        <ol className="method">{METHOD.map(([name, how]) => <li key={name}><strong>{name}</strong><span>{how}</span></li>)}</ol>
         {subjects.map((name) => (
           <section key={name}>
             <h2>{name}</h2>
