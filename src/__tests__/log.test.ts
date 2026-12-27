@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countSteps, grade, mergeLogs, nextStep, seenBefore, topicState, type Answered, type LogEntry } from '../domain/log';
+import { countSteps, grade, mergeLogs, nextStep, resultsByQuestion, seenBefore, topicState, type Answered, type LogEntry } from '../domain/log';
 import { countsText, gapLine, gapText, paperGaps, topicGaps } from '../domain/gaps';
 import type { Step } from '../domain/topic';
 
@@ -14,6 +14,28 @@ const steps = [
   { k: 'pyq', id: 'q1', q: 'GATE CSE 2015, Question 7', opts: ['w', 'x', 'y', 'z'], a: 2, needs: ['idea'], url: 'https://gateoverflow.in/11/x' },
   { k: 'pyq', id: 'q2', q: 'GATE CSE 2017, Question 8', ans: 5, needs: ['idea'], url: 'https://gateoverflow.in/12/x' },
 ] as unknown as Step[];
+
+describe('the status you set yourself', () => {
+  const status = (step: string, to: 'ok' | 'again' | 'gap' | 'none', question = '11'): LogEntry => ({ ...base(step), kind: 'status', status: to, question });
+
+  it('overrules an answer, and a later answer overrules it', () => {
+    const log = [answer('q1', { question: '11' }), status('q1', 'gap')];
+    expect(resultsByQuestion(log).get('11')).toBe('gap');
+    expect(topicState(log, 't').results.q1).toBe('gap');
+    expect(topicGaps(steps, topicState(log, 't')).map((g) => g.step)).toEqual(['q1']);
+    expect(resultsByQuestion([...log, answer('q1', { question: '11' })]).get('11')).toBe('ok');
+    expect(resultsByQuestion([...log, status('q1', 'none')]).has('11')).toBe(false);
+    expect(topicState([...log, status('q1', 'none')], 't').results).toEqual({});
+  });
+
+  it('keeps a question in the gaps until it is completely understood', () => {
+    const said = (level: number): LogEntry => ({ ...base('q1'), kind: 'understood', level });
+    const log = [answer('q1'), said(3)], gaps = topicGaps(steps, topicState(log, 't'));
+    expect(gaps).toHaveLength(1);
+    expect(gapLine(gaps[0])).toContain('I said: What does this even mean?');
+    expect(topicGaps(steps, topicState([...log, said(0)], 't'))).toEqual([]);
+  });
+});
 
 describe('where a step stands', () => {
   it('counts only a right, sure and unaided answer as known', () => {

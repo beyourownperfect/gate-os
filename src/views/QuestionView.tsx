@@ -1,14 +1,16 @@
-// One past question from a paper, with its official answer. It has no worked solution yet.
+// One past question from a paper, with its official answer, and a full solution if there is one.
 import { useEffect, useState } from 'react';
+import { OwnWork } from '../components/OwnWork';
 import { NumberAnswer } from '../components/NumberAnswer';
-import { loadQuestions, questionPicture } from '../data/topics';
+import { loadQuestions, loadSolution, questionPicture } from '../data/topics';
 import { seenBefore, topicState } from '../domain/log';
 import { isRight, keyText, PAPERS, type OfficialQuestion } from '../domain/officialAnswer';
-import { LETTERS } from '../domain/topic';
+import { asList, LETTERS, type PastQuestionStep } from '../domain/topic';
 import { play } from '../fun/sounds';
 import { go } from '../useRoute';
 import { useStudy } from '../useStudy';
 import { DoubtBox } from './session/DoubtBox';
+import { Solution } from './session/Solution';
 
 const TOO_LONG = 3600; // a question left open for over an hour says nothing about speed
 
@@ -32,6 +34,10 @@ function Question({ number, question: q }: { number: string; question: OfficialQ
   const [value, setValue] = useState<number>();
   const [sure, setSure] = useState<boolean>();
   const [why, setWhy] = useState('');
+  const [solution, setSolution] = useState<PastQuestionStep | null>(null);
+  const [variation, setVariation] = useState<number>();
+  useEffect(() => { loadSolution(number).then(setSolution).catch(() => undefined); }, [number]);
+  const mine = topicState(log, PAPERS);
   const entry = { topic: PAPERS, step: number, attempt: visit.attempt, question: number };
   // Opening a past question is noted, because it can never be unseen again.
   useEffect(() => {
@@ -92,13 +98,15 @@ function Question({ number, question: q }: { number: string; question: OfficialQ
               <div className="note" role="status">
                 <h2>{head}</h2>
                 {right && q.kind !== 'all' && !options && <p>The official answer is {keyText(q)}.</p>}
-                <p>That is the official answer. <a href={`https://gateoverflow.in/${number}`} target="_blank" rel="noopener">Read the solutions on GATE Overflow</a></p>
+                {solution ? <ol className="steps">{solution.steps.map((t, i) => <li key={i}><p>{t}</p></li>)}</ol> : <p>That is the official answer. <a href={`https://gateoverflow.in/${number}`} target="_blank" rel="noopener">Read the solutions on GATE Overflow</a></p>}
               </div>
+              {solution && <Solution step={solution} right={right} mine={asList(answer)} variation={variation} onVariation={setVariation}>{null}</Solution>}
               {!right && <label>Why did I get it wrong? It goes into your gap list.<textarea id="why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} /></label>}
               <button className="btn go" onClick={() => void leave()}>Back to the paper</button>
             </>
           )}
-          <DoubtBox saved={topicState(log, PAPERS).doubts[number] ?? ''} onSave={(text) => record({ ...entry, kind: 'doubt', text })} />
+          <OwnWork number={number} entry={entry} level={mine.understood[number]} answered={answered} />
+          <DoubtBox saved={mine.doubts[number] ?? ''} onSave={(text) => record({ ...entry, kind: 'doubt', text })} />
         </div>
       </main>
     </div>

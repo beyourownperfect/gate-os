@@ -5,6 +5,7 @@ import { countSteps, nextStep, seenBefore, topicState } from '../../domain/log';
 import { questionOf, type Topic } from '../../domain/topic';
 import { go } from '../../useRoute';
 import { useStudy } from '../../useStudy';
+import { OwnWork } from '../../components/OwnWork';
 import { DoubtBox } from './DoubtBox';
 import { NumberSession } from './NumberSession';
 import { QuestionSession } from './QuestionSession';
@@ -115,6 +116,7 @@ export function SessionView({ topicId, topic, wanted, only }: Props) {
           {step?.k === 'pyq' && (
             <QuestionSession {...shared} step={step} nextName={only ? 'Back to the paper' : 'Continue'} notLearned={() => record({ ...entry!, kind: 'notLearned', id: `${draft.attempt}-notLearned` })} />
           )}
+          {step && question && <OwnWork number={question} entry={entry!} level={state.understood[step.id]} answered={draft.sure !== undefined} />}
           {step && <DoubtBox saved={state.doubts[step.id] ?? ''} onSave={(text) => record({ ...entry!, kind: 'doubt', text })} />}
         </div>
       </main>

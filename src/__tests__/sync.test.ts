@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LogEntry } from '../domain/log';
 import { connect, sync, syncPictures, type Connection } from '../data/sync';
-import { addPictureFile, ownPicture, readKept } from '../data/ownPictures';
+import { addPictureFile, keep, ownPicture, readKept } from '../data/ownPictures';
 import { addToLog, openStudyDb, readLog } from '../data/studyDb';
 
 const entry = (id: string, day = '2027-01-01'): LogEntry => ({ id, at: `${day}T10:00:00.000Z`, topic: 'arrays', step: 's', attempt: id, kind: 'doubt', text: `ধন্যবাদ → ${id}` });
@@ -126,5 +126,20 @@ describe('your original pictures', () => {
     for (const bad of ['no', '{}', '[]', '{"arrays":{}}', '{"arrays":{"mem":"https://example.com/a.png"}}', '{"arrays":{"mem":"data:image/svg+xml;base64,AAAA"}}', '{"../x":{"mem":"data:image/png;base64,AAAA"}}'])
       await expect(addPictureFile(bad)).rejects.toThrow('Nothing was changed');
     expect(await readKept()).toEqual([]);
+  });
+
+  it('puts your own solutions from two devices together, and takes over a removal', async () => {
+    const mine = 'solution-422834';
+    await keep(mine, { a: picture('AAAA') }, true);
+    await syncPictures(onLaptop);
+    change();
+    await keep(mine, { b: picture('BBBB') }, true);
+    await syncPictures(onPhone);
+    expect(Object.keys((await readKept())[0].pictures).sort()).toEqual(['a', 'b']);
+    await keep(mine, {}, true);
+    await syncPictures(onPhone);
+    change();
+    await syncPictures(onLaptop);
+    expect((await readKept())[0].pictures).toEqual({});
   });
 });

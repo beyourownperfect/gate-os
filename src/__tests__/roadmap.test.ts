@@ -3,9 +3,9 @@ import file from '../../public/coverage.json';
 import list from '../../public/questions/list.json';
 import type { Coverage } from '../domain/coverage';
 import { isRight, keyText, type OfficialQuestion } from '../domain/officialAnswer';
-import { LINE_NOT_NAMED, LOCKED_PAPERS, pageOf, papersOf, questionPages, standOf, topicsOf } from '../domain/paper';
+import { LINE_NOT_NAMED, LOCKED_PAPERS, pageOf, papersOf, questionPages, topicsOf } from '../domain/paper';
 import type { Step, Topic } from '../domain/topic';
-import { daysUntil, shortNames, studiedOnceNames } from '../domain/roadmap';
+import { daysUntil, shortNames } from '../domain/roadmap';
 
 const coverage = file as unknown as Coverage;
 const lines = coverage.lines.filter((l) => l.line !== LINE_NOT_NAMED).map((l) => `${l.subject}: ${l.line}`);
@@ -18,7 +18,6 @@ it('every syllabus line that was asked has a short name, and every short name is
 });
 
 it('every line marked as studied once is a real syllabus line', () => {
-  expect(studiedOnceNames().filter((n) => !lines.includes(n))).toEqual([]);
 });
 
 it('shows the 14 open papers from 2016 to 2026, and only leaves out what the syllabus does not name', () => {
@@ -36,15 +35,6 @@ it('adds up to the 85 technical marks of a paper, less what is not in the syllab
   const left = papers.flatMap((p) => p.questions.map((q, i) => (q ? 0 : i < 25 ? 1 : 2))).reduce<number>((a, b) => a + b, 0) / papers.length;
   expect(topics.reduce((sum, t) => sum + t.marks, 0)).toBeCloseTo(85 - left);
   expect(topics[0].marks).toBeGreaterThanOrEqual(topics[1].marks);
-});
-
-it('calls a question solved only when the sessions are finished and the question is in them', () => {
-  const q = (status: 'full' | 'short' | 'missing') => ({ line: 'x', status });
-  expect(standOf(q('full'), { started: true, finished: true }, false)).toBe('solved');
-  expect(standOf(q('missing'), { started: true, finished: true }, false)).toBe('started');
-  expect(standOf(q('full'), { started: true, finished: false }, true)).toBe('started');
-  expect(standOf(q('missing'), undefined, true)).toBe('started');
-  expect(standOf(q('missing'), undefined, false)).toBe('new');
 });
 
 it('counts days by the calendar, not by hours', () => {

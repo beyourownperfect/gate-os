@@ -7,6 +7,7 @@ import { play, soundFor, soundIsOn, turnSound } from './fun/sounds';
 import { useRoute } from './useRoute';
 import { StudyProvider, useStudyData } from './useStudy';
 import { BackupView } from './views/BackupView';
+import { ConceptsView } from './views/ConceptsView';
 import { GapsView } from './views/GapsView';
 import { HighlightsView } from './views/HighlightsView';
 import { QuestionView } from './views/QuestionView';
@@ -14,7 +15,9 @@ import { RoadmapView } from './views/RoadmapView';
 import { SyllabusView } from './views/SyllabusView';
 import { TopicView } from './views/TopicView';
 
-const PAGES = [['', 'Roadmap'], ['gaps', 'My gaps'], ['highlights', 'Highlights'], ['syllabus', 'Syllabus'], ['backup', 'Backup']];
+const PAGES = [['', 'Roadmap'], ['notes', 'Concept Notes'], ['syllabus', 'Syllabus'], ['backup', 'Backup']];
+
+const IN_NOTES = ['notes', 'topic', 'gaps', 'highlights']; // these pages belong to Concept Notes
 
 // Light or dark follows the device until you choose.
 function useTheme() {
@@ -66,6 +69,7 @@ function useFun() {
 function Screen({ route: [page, id, tab, step] }: { route: string[] }) {
   if (page === 'topic' && id) return <TopicView key={id} id={id} tab={tab} step={step} />;
   if (page === 'question' && id) return <QuestionView key={id} number={id} />;
+  if (page === 'notes') return <ConceptsView />;
   if (page === 'gaps') return <GapsView />;
   if (page === 'highlights') return <HighlightsView />;
   if (page === 'syllabus') return <SyllabusView wanted={id} />;
@@ -83,7 +87,7 @@ export default function StudyApp() {
       <header>
         <a className="brand" href="#/">GateOS</a>
         <nav aria-label="Main">
-          {PAGES.map(([key, name]) => <a key={key} href={`#/${key}`} aria-current={page === key ? 'page' : undefined}>{name}</a>)}
+          {PAGES.map(([key, name]) => <a key={key} href={`#/${key}`} aria-current={(IN_NOTES.includes(page) ? 'notes' : page) === key ? 'page' : undefined}>{name}</a>)}
         </nav>
         <HeaderSwitches tanpura={fun.tanpura} onTanpura={fun.toggleTanpura} lights={fun.lights} onLights={fun.toggleLights} sound={fun.sound} onSound={fun.toggleSound}
           dark={theme === 'dark'} onTheme={() => { play('switch'); toggle(); }} />

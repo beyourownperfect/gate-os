@@ -36,11 +36,18 @@ export interface Cause extends EntryBase {
 // The latest text wins. An empty text clears the doubt.
 export interface Doubt extends EntryBase { kind: 'doubt'; text: string }
 
+// You set the status of a past question yourself, on the paper or in the syllabus. 'none' takes it back to not done.
+export interface Judged extends EntryBase { kind: 'status'; status: Result | 'none' }
+
+// How well you understood a past question: a place in UNDERSTOOD.
+export interface Understood extends EntryBase { kind: 'understood'; level: number }
+export const UNDERSTOOD = ['Completely understood', 'Slightly confused', 'Still imperfect', 'What does this even mean?'];
+
 // Highlights in the notes, see marks.ts. `text` is the whole paragraph, `from` and `to` are places in it.
 export interface Marked extends EntryBase { kind: 'mark' | 'unmark'; text: string; from: number; to: number }
 export interface Recalled extends EntryBase { kind: 'remembered' | 'notYet'; text: string }
 
-export type LogEntry = Opened | NotLearned | Answered | Cause | Doubt | Marked | Recalled;
+export type LogEntry = Opened | NotLearned | Answered | Cause | Doubt | Judged | Understood | Marked | Recalled;
 
 export type Result = 'ok' | 'again' | 'gap';
 
@@ -55,11 +62,12 @@ export interface TopicState {
   answers: Record<string, Answered>; // the latest answer to each step
   causes: Record<string, Cause>; // the cause given for that latest answer
   doubts: Record<string, string>;
+  understood: Record<string, number>;
 }
 
 // Read the log from start to end and work out where each step of a topic stands.
 export function topicState(log: LogEntry[], topic: string): TopicState {
-  const state: TopicState = { results: {}, answers: {}, causes: {}, doubts: {} };
+  const state: TopicState = { results: {}, answers: {}, causes: {}, doubts: {}, understood: {} };
   for (const e of log) {
     if (e.topic !== topic) continue;
     if (e.kind === 'answer') {
@@ -70,6 +78,11 @@ export function topicState(log: LogEntry[], topic: string): TopicState {
       state.causes[e.step] = e;
       // An explanation that broke down in a question is a gap again, until it is explained once more.
       if (e.brokeAt) state.results[e.brokeAt] = 'gap';
+    } else if (e.kind === 'status') {
+      if (e.status === 'none') delete state.results[e.step];
+      else state.results[e.step] = e.status;
+    } else if (e.kind === 'understood') {
+      state.understood[e.step] = e.level;
     } else if (e.kind === 'doubt') {
       if (e.text.trim()) state.doubts[e.step] = e.text.trim();
       else delete state.doubts[e.step];
@@ -78,9 +91,19 @@ export function topicState(log: LogEntry[], topic: string): TopicState {
   return state;
 }
 
-// Your latest answer to each past question, wherever you gave it.
-export const answersByQuestion = (log: LogEntry[]): Map<string, Answered> =>
-  new Map(log.flatMap((e): Array<[string, Answered]> => (e.kind === 'answer' && e.question ? [[e.question, e]] : [])));
+// Where each past question stands now, wherever you answered it. The last word counts: your answer, or the status you set.
+export function resultsByQuestion(log: LogEntry[]): Map<string, Result> {
+  const results = new Map<string, Result>();
+  for (const e of log) {
+    if (!e.question) continue;
+    if (e.kind === 'answer') results.set(e.question, grade(e));
+    else if (e.kind === 'status') {
+      if (e.status === 'none') results.delete(e.question);
+      else results.set(e.question, e.status);
+    }
+  }
+  return results;
+}
 
 // Was this question opened before, in any topic or list, on an earlier visit?
 export function seenBefore(log: LogEntry[], question: string, attempt: string): boolean {

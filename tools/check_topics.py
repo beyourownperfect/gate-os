@@ -82,6 +82,17 @@ def main():
     problems = []
     for entry in index:
         problems += check(entry, read(PUBLIC, 'topics', entry['id'], 'topic.json'), keys, step_ids, waiting, coverage)
+    # Full solutions of single paper questions.
+    solved = read(PUBLIC, 'solutions', 'index.json')
+    files = sorted(f[:-5] for f in os.listdir(os.path.join(PUBLIC, 'solutions')) if f != 'index.json')
+    if files != sorted(solved):
+        problems.append('public/solutions/index.json does not list exactly the files next to it')
+    for n in files:
+        step = {**read(PUBLIC, 'solutions', f'{n}.json'), 'ask': ['The app shows the picture of the question.']}
+        ids = {f'solution {n}': [step['id']]}
+        problems += check({'id': f'solution {n}', 'lines': []}, {'steps': [step]}, keys, ids, {}, coverage)
+        if number(step['url']) != n:
+            problems.append(f'solution {n}: its link is for another question')
     saved = read(PUBLIC, 'coverage.json')
     if any(saved.get(part) != coverage[part] for part in ('lines', 'aptitude', 'papers')):
         problems.append('public/coverage.json is out of date. Run python3 tools/coverage.py')

@@ -1,7 +1,7 @@
 // The gap list: everything still open. No AI is used.
 // A gap leaves the list by itself once the step is answered well. A doubt stays until it is cleared.
 
-import type { Counts, Result, TopicState } from './log';
+import { UNDERSTOOD, type Counts, type Result, type TopicState } from './log';
 import { keyText, type OfficialQuestion } from './officialAnswer';
 import { answerText, letters, type Step } from './topic';
 
@@ -19,14 +19,15 @@ export interface Gap {
   broke?: string; // the idea that broke down
   why?: string;
   doubt?: string;
+  feel?: string; // how well you said you understood it
 }
 
 const kindOf = (result: Result | undefined): GapKind => (result === 'gap' ? 'missed' : result === 'again' ? 'unsure' : 'doubt');
 export const GAP_LABEL: Record<GapKind, string> = { missed: 'Missed', unsure: 'Right, but not sure or with help', doubt: 'Saved doubt' };
 
 function gapOf(id: string, state: TopicState, about: Pick<Gap, 'title' | 'about' | 'explain'>, key: string, brokeName?: (idea: string) => string | undefined): Gap[] {
-  const result = state.results[id], doubt = state.doubts[id], answer = state.answers[id], cause = state.causes[id];
-  if (result !== 'gap' && result !== 'again' && !doubt) return [];
+  const result = state.results[id], doubt = state.doubts[id], level = state.understood[id] ?? 0, answer = state.answers[id], cause = state.causes[id];
+  if (result !== 'gap' && result !== 'again' && !doubt && !level) return [];
   const gap: Gap = { step: id, ...about, kind: kindOf(result) };
   if (result === 'gap') {
     if (answer && !answer.right && !about.explain) {
@@ -38,6 +39,7 @@ function gapOf(id: string, state: TopicState, about: Pick<Gap, 'title' | 'about'
     gap.why = cause?.why.trim() || undefined;
   }
   if (doubt) gap.doubt = doubt;
+  if (level) gap.feel = UNDERSTOOD[level];
   return [gap];
 }
 
@@ -46,7 +48,7 @@ export const topicGaps = (steps: Step[], state: TopicState): Gap[] =>
 
 // The same for questions answered from a paper, where only the official answer is known. `about` gives each question's syllabus topic.
 export const paperGaps = (questions: Record<string, OfficialQuestion>, state: TopicState, about: Map<string, string>): Gap[] =>
-  Object.keys({ ...state.results, ...state.doubts }).filter((n) => questions[n])
+  Object.keys({ ...state.results, ...state.doubts, ...state.understood }).filter((n) => questions[n])
     .flatMap((n) => gapOf(n, state, { title: questions[n].ref, about: about.get(n) }, keyText(questions[n])));
 
 // One gap as a line of text.
@@ -57,6 +59,7 @@ export function gapLine(g: Gap): string {
   if (g.mine !== undefined) line.push(`I answered ${g.mine}${g.sure ? ' and was sure' : ''}. The answer is ${g.key}.`);
   if (g.broke) line.push(`Broke at: ${g.broke}`);
   if (g.why) line.push(`Why: ${g.why}`);
+  if (g.feel) line.push(`I said: ${g.feel.replace(/([^?])$/, '$1.')}`);
   if (g.doubt) line.push(`Doubt: ${g.doubt}`);
   return line.join(' ');
 }
