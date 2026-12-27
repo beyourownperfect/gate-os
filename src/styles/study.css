@@ -495,9 +495,8 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 .start .start-notes a { display: inline; padding: 4px 0; font-weight: 600; color: var(--green-text); text-decoration: underline; text-underline-offset: 3px; }
 .start .start-notes a:hover { background: none; }
 .start-all { display: block; padding: 13px 18px; border-top: 1px solid var(--line); font-weight: 600; }
-
-/* The box stands beside the whole paper, from the year picker down. On a phone it comes first. */
-.roadmap { display: grid; grid-template-columns: minmax(28px, 1fr) minmax(0, 840px) 360px minmax(28px, 1fr); }
+/* The box stands beside the whole paper. The second row takes the extra height, so the dark header stays short. */
+.roadmap { display: grid; grid-template-columns: minmax(28px, 1fr) minmax(0, 840px) 360px minmax(28px, 1fr); grid-template-rows: auto 1fr; }
 .roadmap .paper-top { grid-area: 1 / 1 / 2 / -1; padding: 26px max(28px, calc((100vw - 1200px) / 2)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-right: calc(max(28px, calc((100vw - 1200px) / 2)) + 396px); }
 .roadmap .paper-body { display: contents; }
 .roadmap .paper-body > div:first-child { grid-area: 2 / 2 / 3 / 3; padding: 26px 0 48px; }
@@ -521,7 +520,7 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 .apart-rows li:nth-child(4n + 3) .fill { fill: var(--sand); } .apart-rows li:nth-child(4n + 4) .fill { fill: var(--pink); }
 :root[data-theme='dark'] .apart-art .fill { stroke: var(--ink); }
 @media (max-width: 860px) {
-  .roadmap { grid-template-columns: minmax(0, 1fr); }
+  .roadmap { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .roadmap .side { grid-area: 2 / 1 / 3 / 2; margin: 0; padding: 0 16px 20px; width: auto; background: var(--navy); }
   .roadmap .side > .soft { display: none; }
   .roadmap .paper-top { grid-area: 1 / 1 / 2 / 2; padding: 20px 16px; }
