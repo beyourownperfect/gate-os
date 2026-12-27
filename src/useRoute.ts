@@ -1,7 +1,7 @@
 // The address after # says which screen is open, for example #/topic/arrays/note/addr
 import { useEffect, useState } from 'react';
 
-const read = () => decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
+const read = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
 
 export function useRoute(): string[] {
   const [route, setRoute] = useState(read);

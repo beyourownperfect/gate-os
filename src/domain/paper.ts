@@ -62,15 +62,3 @@ export function topicsOf(coverage: Coverage, papers: Paper[]): PaperTopic[] {
     return { line, subject: l.subject, marks: marks / papers.length, perPaper };
   }).sort((a, b) => b.marks - a.marks);
 }
-
-export type Stand = 'new' | 'started' | 'solved';
-
-// Where the sessions of one syllabus line stand. `finished`: every step was answered right, sure and without help.
-export interface LineProgress { started: boolean; finished: boolean }
-
-// A question counts as solved only if you finished the topic's sessions here AND this very question is in them.
-// So a topic whose second session is not made yet can't look complete.
-export function standOf(q: Pick<PaperQuestion, 'status'>, progress: LineProgress | undefined, studiedBefore: boolean): Stand {
-  if (progress?.finished && (q.status === 'full' || q.status === 'short')) return 'solved';
-  return progress?.started || studiedBefore ? 'started' : 'new';
-}

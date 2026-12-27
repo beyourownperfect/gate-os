@@ -17,7 +17,7 @@ export function TopicView({ id, tab = 'session', step }: { id: string; tab?: str
   if (!topic) return <main className="page"><p>Loading your topic…</p></main>;
 
   const tabs = [
-    ['session', 'Session'], ['note', 'Full note'], ...(topic.matters ? [['matters', 'What matters']] : []),
+    ['session', 'Traversal'], ['note', 'Full note'], ...(topic.matters ? [['matters', 'What matters']] : []),
   ];
   return (
     <>

@@ -1,6 +1,6 @@
 // Reads the topic files that are published with the app.
 import { loadOwnPictures, ownPicture } from './ownPictures';
-import type { Topic, TopicEntry } from '../domain/topic';
+import type { PastQuestionStep, Topic, TopicEntry } from '../domain/topic';
 import type { OfficialQuestion } from '../domain/officialAnswer';
 import type { Coverage } from '../domain/coverage';
 
@@ -27,6 +27,9 @@ export const loadTopic = (id: string) => Promise.all([once<Topic>(`topics/${id}/
 export const loadCoverage = () => once<Coverage>('coverage.json');
 // Past questions with their official answer, by their number on GATE Overflow.
 export const loadQuestions = () => once<Record<string, OfficialQuestion>>('questions/list.json');
+// Full solutions of paper questions that are in no topic: public/solutions/<number>.json, listed in index.json.
+export const loadSolved = () => once<string[]>('solutions/index.json').catch(() => [] as string[]);
+export const loadSolution = async (number: string) => ((await loadSolved()).includes(number) ? once<PastQuestionStep>(`solutions/${number}.json`) : null);
 export const questionPicture = (number: string) => `questions/${number}.webp`;
 const sitePicture = (topic: string, name: string) => `topics/${topic}/img/${name}.png`;
 // Your original if this device has it, otherwise the copy on the website.

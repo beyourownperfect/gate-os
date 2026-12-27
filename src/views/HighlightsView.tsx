@@ -1,5 +1,6 @@
 // Every highlight from every topic. "Read" shows them, "Test me" hides them until you have said them.
 import { useEffect, useState } from 'react';
+import { NotesBar } from '../components/NotesBar';
 import { Fold, FoldAll, useFolds } from '../components/Folds';
 import { loadTopic } from '../data/topics';
 import { dayOf, marksOf, paragraphsOf, placeMarks, type Mark } from '../domain/marks';
@@ -70,15 +71,15 @@ export function HighlightsView() {
 
   if (!marks.length) {
     return (
-      <main className="page">
+      <><NotesBar here="highlights" /><main className="page">
         <h1>Highlights</h1>
         <p className="big">Nothing is highlighted yet.</p>
         <p>Select words in a note or a solution, then choose Highlight. On a keyboard you can press H. They collect here, so you can read them again or test yourself on them.</p>
-      </main>
+      </main></>
     );
   }
   return (
-    <main className="page">
+    <><NotesBar here="highlights" /><main className="page">
       <h1>Highlights</h1>
       <div className="row" role="group" aria-label="How to go through them">
         <button className="btn small" aria-pressed={!test} onClick={() => setTest(false)}>Read</button>
@@ -111,6 +112,6 @@ export function HighlightsView() {
           </Fold>
         );
       })}
-    </main>
+    </main></>
   );
 }

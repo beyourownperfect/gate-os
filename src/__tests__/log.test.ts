@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countSteps, grade, mergeLogs, nextStep, seenBefore, topicState, type Answered, type LogEntry } from '../domain/log';
+import { countSteps, grade, mergeLogs, nextStep, resultsByQuestion, seenBefore, topicState, type Answered, type LogEntry } from '../domain/log';
 import { countsText, gapLine, gapText, paperGaps, topicGaps } from '../domain/gaps';
 import type { Step } from '../domain/topic';
 
@@ -14,6 +14,28 @@ const steps = [
   { k: 'pyq', id: 'q1', q: 'GATE CSE 2015, Question 7', opts: ['w', 'x', 'y', 'z'], a: 2, needs: ['idea'], url: 'https://gateoverflow.in/11/x' },
   { k: 'pyq', id: 'q2', q: 'GATE CSE 2017, Question 8', ans: 5, needs: ['idea'], url: 'https://gateoverflow.in/12/x' },
 ] as unknown as Step[];
+
+describe('the status you set yourself', () => {
+  const status = (step: string, to: 'ok' | 'again' | 'gap' | 'none', question = '11'): LogEntry => ({ ...base(step), kind: 'status', status: to, question });
+
+  it('overrules an answer, and a later answer overrules it', () => {
+    const log = [answer('q1', { question: '11' }), status('q1', 'gap')];
+    expect(resultsByQuestion(log).get('11')).toBe('gap');
+    expect(topicState(log, 't').results.q1).toBe('gap');
+    expect(topicGaps(steps, topicState(log, 't')).map((g) => g.step)).toEqual(['q1']);
+    expect(resultsByQuestion([...log, answer('q1', { question: '11' })]).get('11')).toBe('ok');
+    expect(resultsByQuestion([...log, status('q1', 'none')]).has('11')).toBe(false);
+    expect(topicState([...log, status('q1', 'none')], 't').results).toEqual({});
+  });
+
+  it('keeps a question in the gaps until it is completely understood', () => {
+    const said = (level: number): LogEntry => ({ ...base('q1'), kind: 'understood', level });
+    const log = [answer('q1'), said(3)], gaps = topicGaps(steps, topicState(log, 't'));
+    expect(gaps).toHaveLength(1);
+    expect(gapLine(gaps[0])).toContain('I said: What does this even mean?');
+    expect(topicGaps(steps, topicState([...log, said(0)], 't'))).toEqual([]);
+  });
+});
 
 describe('where a step stands', () => {
   it('counts only a right, sure and unaided answer as known', () => {
@@ -82,9 +104,12 @@ it('lists questions from the papers until they are right, sure and unaided', () 
     13: { ref: 'GATE CSE 2018, Question 50', w: 1, h: 1, kind: 'number' as const, ranges: [[219, 219]] as Array<[number, number]> },
   };
   const log = [answer('12', { answer: [0], right: false }), cause('12', null, 'misread it'), answer('13', { answer: 219, sure: false })];
-  expect(paperGaps(questions, topicState(log, 't'), new Map([['12', 'Parsing']])).map(gapLine)).toEqual([
+  expect(paperGaps(questions, topicState(log, 't'), new Map([['12', { ref: 'GATE CSE 2019, Question 12', topic: 'Parsing', url: '' }]])).map(gapLine)).toEqual([
     'GATE CSE 2018, Question 3 (Parsing). Missed. I answered A and was sure. The answer is C. Why: misread it',
     'GATE CSE 2018, Question 50. Right, but not sure or with help.',
   ]);
+  // Extra practice has no official answer here. A mistake you marked yourself is listed, and opens where the question is.
+  const extra = paperGaps({}, topicState([{ ...base('77'), kind: 'status', status: 'gap', question: '77' }], 't'), new Map([['77', { ref: 'GATE IT 2006, Question 31', topic: 'Cache', url: 'https://gateoverflow.in/77' }]]));
+  expect(extra).toMatchObject([{ step: '77', kind: 'missed', url: 'https://gateoverflow.in/77' }]);
   expect(paperGaps(questions, topicState([...log, answer('12', { answer: [2] }), answer('13', { answer: 219 })], 't'), new Map())).toEqual([]);
 });

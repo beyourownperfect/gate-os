@@ -4,7 +4,7 @@
 // Your original pictures go along, one file per topic: pictures/arrays.json.
 import { mergeLogs, type LogEntry } from '../domain/log';
 import { checkLog } from './backup';
-import { checkPictures, keep, readKept } from './ownPictures';
+import { checkPictures, keep, readKept, SOLUTION, type Pictures } from './ownPictures';
 import { addToLog, readLog } from './studyDb';
 
 export const SYNC_REPO = 'gate-os-progress';
@@ -121,7 +121,8 @@ export async function sync(db: IDBDatabase, c: Connection): Promise<number> {
   return added;
 }
 
-// Pictures are not merged. A file that you just added on this device wins, otherwise the one in the repository does.
+// Pictures from your notes are not merged. A file that you just added on this device wins, otherwise the one in the repository does.
+// Your own solutions are merged when both devices added one to the same question.
 // GitHub keeps every earlier version. Returns whether this device got new pictures.
 export async function syncPictures(c: Connection): Promise<boolean> {
   const folder = `/repos/${c.repo}/contents/pictures`, list = await ask(c.key, folder);
@@ -130,22 +131,32 @@ export async function syncPictures(c: Connection): Promise<boolean> {
   const remote = new Map(files.filter((f) => /^[a-z0-9-]+\.json$/.test(f.name)).map((f) => [f.name.slice(0, -5), f.sha]));
   const seen = { ...c.pictures };
   const done = (topic: string, sha: string) => { seen[topic] = sha; c.pictures = seen; saveConnection(c); };
+  // "raw", because the usual answer leaves out the content of a file over 1 MB.
+  const read = async (topic: string): Promise<Pictures> => {
+    const r = await ask(c.key, `${folder}/${topic}.json`, {}, 'application/vnd.github.raw+json');
+    if (!r.ok) throw failed(r);
+    return checkPictures(await r.json(), topic.startsWith(SOLUTION));
+  };
   let changed = false;
   const mine = new Map((await readKept()).map((k) => [k.topic, k]));
   for (const [topic, k] of mine) {
     if (!k.fresh && remote.has(topic)) continue;
-    const r = await ask(c.key, `${folder}/${topic}.json`, { method: 'PUT', body: JSON.stringify({ message: `Pictures for ${topic}`, content: toBase64(JSON.stringify(k.pictures)), sha: remote.get(topic) }) });
+    let pictures = k.pictures;
+    if (topic.startsWith(SOLUTION) && remote.has(topic) && seen[topic] !== remote.get(topic)) {
+      pictures = { ...(await read(topic)), ...pictures };
+      changed = true;
+    }
+    const r = await ask(c.key, `${folder}/${topic}.json`, { method: 'PUT', body: JSON.stringify({ message: `Pictures for ${topic}`, content: toBase64(JSON.stringify(pictures)), sha: remote.get(topic) }) });
     if (!r.ok) throw failed(r); // still fresh, so the next sync tries again
     done(topic, ((await r.json()) as { content: { sha: string } }).content.sha);
-    await keep(topic, k.pictures, false);
+    // Something added during the upload stays, and goes with the next sync.
+    const now = (await readKept()).find((x) => x.topic === topic)!, same = JSON.stringify(now.pictures) === JSON.stringify(k.pictures);
+    await keep(topic, same ? pictures : { ...pictures, ...now.pictures }, !same);
     remote.delete(topic);
   }
   for (const [topic, sha] of remote) {
     if (mine.has(topic) && seen[topic] === sha) continue;
-    // "raw", because the usual answer leaves out the content of a file over 1 MB.
-    const r = await ask(c.key, `${folder}/${topic}.json`, {}, 'application/vnd.github.raw+json');
-    if (!r.ok) throw failed(r);
-    await keep(topic, checkPictures(await r.json()), false);
+    await keep(topic, await read(topic), false);
     done(topic, sha);
     changed = true;
   }

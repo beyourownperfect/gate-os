@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { END, newDraft, readPlace, savePlace, type Draft, type Place } from '../../data/place';
 import { countSteps, nextStep, seenBefore, topicState } from '../../domain/log';
 import { questionOf, type Topic } from '../../domain/topic';
+import { cameFrom } from '../../cameFrom';
 import { go } from '../../useRoute';
 import { useStudy } from '../../useStudy';
+import { OwnWork } from '../../components/OwnWork';
 import { DoubtBox } from './DoubtBox';
 import { NumberSession } from './NumberSession';
 import { QuestionSession } from './QuestionSession';
@@ -92,7 +94,7 @@ export function SessionView({ topicId, topic, wanted, only }: Props) {
     const saved = !(why || brokeAt) || (await record({ ...entry!, kind: 'cause', id: `${draft.attempt}-cause`, brokeAt, why }));
     moving.current = false;
     if (!saved) return;
-    if (only) { go(''); return; }
+    if (only) { go(cameFrom().page); return; }
     // The answer just given is not in `state` yet, but only later steps matter here.
     goTo(nextStep(steps, state.results, at, place.gapsOnly), place.gapsOnly);
   };
@@ -105,7 +107,7 @@ export function SessionView({ topicId, topic, wanted, only }: Props) {
       {/* The second click of a double click must not press the yellow button of the next screen. */}
       <main ref={main} onClickCapture={(e) => { if (e.detail > 1 && (e.target as Element).closest('.btn.go')) { e.preventDefault(); e.stopPropagation(); } }}>
         <div className="column" key={draft.attempt} ref={heading} tabIndex={-1}>
-          {only && <a href="#/">Back to the paper</a>}
+          {only && <a href={`#/${cameFrom().page}`}>{cameFrom().back}</a>}
           {!step && (
             <SessionEnd counts={countSteps(steps, state.results)} open={open} results={state.results}
               onGaps={() => goTo(steps.indexOf(open[0]), true)} onRestart={() => goTo(0)} />
@@ -113,8 +115,9 @@ export function SessionView({ topicId, topic, wanted, only }: Props) {
           {step?.k === 'say' && <SaySession {...shared} step={step} />}
           {step?.k === 'num' && <NumberSession {...shared} step={step} />}
           {step?.k === 'pyq' && (
-            <QuestionSession {...shared} step={step} nextName={only ? 'Back to the paper' : 'Continue'} notLearned={() => record({ ...entry!, kind: 'notLearned', id: `${draft.attempt}-notLearned` })} />
+            <QuestionSession {...shared} step={step} nextName={only ? cameFrom().back : 'Continue'} notLearned={() => record({ ...entry!, kind: 'notLearned', id: `${draft.attempt}-notLearned` })} />
           )}
+          {step && question && <OwnWork number={question} entry={entry!} level={state.understood[step.id]} answered={draft.sure !== undefined} />}
           {step && <DoubtBox saved={state.doubts[step.id] ?? ''} onSave={(text) => record({ ...entry!, kind: 'doubt', text })} />}
         </div>
       </main>

@@ -1,0 +1,258 @@
+{
+ "k": "pyq",
+ "id": "q-422834",
+ "q": "GATE CSE 2024, Set 1, Question 8",
+ "group": "",
+ "url": "https://gateoverflow.in/422834/gate-cse-2024-set-1-question-8",
+ "opts": [
+  "The program prints 9",
+  "The program prints 10",
+  "The program gets stuck in an infinite loop",
+  "The program prints 6"
+ ],
+ "a": 2,
+ "needs": [],
+ "see": "Do you divide integers the way C does, and do you notice when a loop stops changing anything?",
+ "steps": [
+  "Read the expression first. / comes before +, so a / 12 + 1 means (a / 12) + 1. Both a and 12 are integers, so C drops the fraction.",
+  "Turn 1: 6 < 10 is true. 6 / 12 = 0, so a = 0 + 1 = 1. Then a += b adds 0, and a stays 1.",
+  "Turn 2: 1 < 10 is true. 1 / 12 = 0, so a = 1 again. Then a += b adds 0 again.",
+  "Now a = 1 and b = 0, exactly as one turn before. The body uses only a and b, so every later turn does the same.",
+  "The test 1 < 10 stays true for ever. printf is after the loop, so nothing is printed. Answer C."
+ ],
+ "work": [
+  [
+   "start",
+   "a = 6, b = 0"
+  ],
+  [
+   "turn 1",
+   "6 < 10, a = 0 + 1 = 1, a = 1 + 0 = 1"
+  ],
+  [
+   "turn 2",
+   "1 < 10, a = 0 + 1 = 1, a = 1 + 0 = 1"
+  ],
+  [
+   "again",
+   "a = 1, b = 0: same as before"
+  ],
+  [
+   "result",
+   "infinite loop"
+  ]
+ ],
+ "fast": [
+  "b is 0 and never changes, so cross out a += b. While a is from 0 to 9, a / 12 is 0, so a becomes 1, which is below 10: stuck. Answer C.",
+  "To leave the loop, a must reach 10 or more. But from any value from 0 to 9, the body can only give 1.",
+  "If b is not 0, you cannot cross out the line. Then trace turn by turn until the loop ends or a state comes back."
+ ],
+ "ways": [
+  [
+   "Look for a value that maps to itself",
+   [
+    "With b = 0, one turn is f(a) = a / 12 + 1. f(6) = 1 and f(1) = 1.",
+    "1 maps to itself, and 1 passes the test a < 10. A loop that reaches such a value never ends."
+   ]
+  ],
+  [
+   "Ask what every option needs",
+   [
+    "A number is printed only after the test fails, so the printed a is 10 or more.",
+    "That removes 9 and 6 without any trace. Between B and C, one turn decides: a falls to 1 and stays there."
+   ]
+  ]
+ ],
+ "why": [
+  "9 < 10 is still true. The loop cannot end with a = 9.",
+  "For 10, a would have to grow. It falls to 1 in the first turn and stays there.",
+  null,
+  "6 < 10 is true, so the loop runs, and the first turn already replaces the 6."
+ ],
+ "watch": "After the first turn a is 1, but 1 is not printed. A loop ends only when its test fails, and 1 < 10 is still true.",
+ "talk": "Would %f in place of %d change anything? No, the program never reaches printf. Does the stack overflow? No, a loop makes no function calls. It just runs on.",
+ "film": [
+  {
+   "name": "Two turns of the loop",
+   "boxes": [
+    {
+     "id": "a",
+     "name": "a",
+     "x": 78,
+     "y": 24
+    },
+    {
+     "id": "b",
+     "name": "b",
+     "x": 312,
+     "y": 24
+    },
+    {
+     "id": "c",
+     "name": "Working",
+     "x": 78,
+     "y": 150
+    }
+   ],
+   "frames": [
+    {
+     "v": {
+      "a": [
+       "6"
+      ],
+      "b": [
+       "0"
+      ],
+      "c": []
+     },
+     "w": "Start: a is 6 and b is 0."
+    },
+    {
+     "v": {
+      "a": [
+       "6"
+      ],
+      "b": [
+       "0"
+      ],
+      "c": [
+       "6 < 10: true"
+      ]
+     },
+     "w": "Turn 1. The test: 6 < 10 is true, so the loop runs.",
+     "go": [
+      "a",
+      "c",
+      "6"
+     ]
+    },
+    {
+     "v": {
+      "a": [
+       "1"
+      ],
+      "b": [
+       "0"
+      ],
+      "c": [
+       "6/12 + 1 = 1"
+      ]
+     },
+     "w": "6 / 12 is a division of two integers: 0, not 0.50. Then 0 + 1 = 1. So a becomes 1.",
+     "go": [
+      "c",
+      "a",
+      "1"
+     ]
+    },
+    {
+     "v": {
+      "a": [
+       "1"
+      ],
+      "b": [
+       "0"
+      ],
+      "c": [
+       "1 + 0 = 1"
+      ]
+     },
+     "w": "a += b adds 0. a stays 1. Now a is 1 and b is 0.",
+     "go": [
+      "b",
+      "a",
+      "+0"
+     ]
+    },
+    {
+     "v": {
+      "a": [
+       "1"
+      ],
+      "b": [
+       "0"
+      ],
+      "c": [
+       "1 < 10: true"
+      ]
+     },
+     "w": "Turn 2. The test: 1 < 10 is true, so the loop runs.",
+     "go": [
+      "a",
+      "c",
+      "1"
+     ]
+    },
+    {
+     "v": {
+      "a": [
+       "1"
+      ],
+      "b": [
+       "0"
+      ],
+      "c": [
+       "1/12 + 1 = 1"
+      ]
+     },
+     "w": "1 / 12 is a division of two integers: 0, not 0.08. Then 0 + 1 = 1. So a becomes 1.",
+     "go": [
+      "c",
+      "a",
+      "1"
+     ]
+    },
+    {
+     "v": {
+      "a": [
+       "1"
+      ],
+      "b": [
+       "0"
+      ],
+      "c": [
+       "1 + 0 = 1"
+      ]
+     },
+     "w": "a += b adds 0. a stays 1.",
+     "go": [
+      "b",
+      "a",
+      "+0"
+     ]
+    },
+    {
+     "v": {
+      "a": [
+       "1"
+      ],
+      "b": [
+       "0"
+      ],
+      "c": []
+     },
+     "w": "a is 1 and b is 0, exactly as one turn before. So every later turn is the same. The loop never ends.",
+     "bad": [
+      "a"
+     ]
+    }
+   ],
+   "w": 390,
+   "h": 230,
+   "lines": 1
+  }
+ ],
+ "change": {
+  "q": "Start with b = 9 instead of b = 0. What happens now?",
+  "opts": [
+   "It prints 9",
+   "It prints 10",
+   "It gets stuck in an infinite loop",
+   "It prints 1"
+  ],
+  "a": 1,
+  "why": "Turn 1: a = 6 / 12 + 1 = 1, then a = 1 + 9 = 10. The test 10 < 10 is false, so the loop ends and 10 is printed. With any b from 0 to 8, a stops at 1 + b, which is below 10: stuck."
+ },
+ "rule": "If all the variables of a loop come back to earlier values while the test is true, the loop never ends.",
+ "keep": "Trace until the state repeats, not until you get tired."
+}

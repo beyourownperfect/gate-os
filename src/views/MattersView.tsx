@@ -1,5 +1,6 @@
 // What GATE asks from this topic, what was archived, and the past questions with a short answer.
 import { useEffect } from 'react';
+import { cameFrom } from '../cameFrom';
 import { Fold, useFolds } from '../components/Folds';
 import { Paragraphs } from '../components/NoteBody';
 import { pictureUrl } from '../data/topics';
@@ -25,6 +26,7 @@ export function MattersView({ topicId, topic, wanted }: { topicId: string; topic
     void record({ kind: 'opened', topic: topicId, step: '', attempt: crypto.randomUUID(), question: questionNumber(q.url) });
   return (
     <main className="page">
+      {wanted && cameFrom().page !== '' && <a href={`#/${cameFrom().page}`}>{cameFrom().back}</a>}
       <h1>What GATE asks from {topic.short.toLowerCase()}</h1>
       <p className="big">{m.lead}</p>
       <div className="bars">
@@ -32,7 +34,7 @@ export function MattersView({ topicId, topic, wanted }: { topicId: string; topic
           <div key={name}><span>{name}</span><i style={{ width: `${(100 * all) / most}%` }} /><span><strong>{all}</strong>, {recent} since 2016</span></div>
         ))}
       </div>
-      <Fold id="kept" folds={folds} title={<h2>Kept in the session</h2>}><div className="fold-body"><ul>{m.kept.map(([what, why]) => <li key={what}><strong>{what}</strong> {why}</li>)}</ul></div></Fold>
+      <Fold id="kept" folds={folds} title={<h2>Kept in the traversal</h2>}><div className="fold-body"><ul>{m.kept.map(([what, why]) => <li key={what}><strong>{what}</strong> {why}</li>)}</ul></div></Fold>
       {m.archive.length > 0 && (
         <Fold id="archive" folds={folds} title={<h2>Archived from your notes</h2>} side={<span className="chip done">{m.archive.length}</span>}><div className="fold-body">
           <p>{m.archiveNote}</p>

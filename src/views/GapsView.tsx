@@ -1,13 +1,16 @@
 // Everything still open, one block for each topic. Copy it once a week and send it in one message.
 import { useEffect, useRef, useState } from 'react';
+import { NotesBar } from '../components/NotesBar';
 import { Fold, FoldAll, useFolds } from '../components/Folds';
 import { loadCoverage, loadQuestions, loadTopic } from '../data/topics';
-import { countsText, GAP_LABEL, gapText, paperGaps, topicGaps, type Gap, type GapKind } from '../domain/gaps';
-import { countSteps, topicState } from '../domain/log';
+import { countsText, GAP_LABEL, gapText, paperGaps, topicGaps, type About, type Gap, type GapKind } from '../domain/gaps';
+import { countSteps, resultsByQuestion, topicState } from '../domain/log';
 import { PAPERS, type OfficialQuestion } from '../domain/officialAnswer';
+import { shortAnswerPages } from '../domain/paper';
 import { shortName } from '../domain/roadmap';
 import { questionNumber, type Topic } from '../domain/topic';
 import { useStudy } from '../useStudy';
+import { useTopicFiles } from '../useTopicSteps';
 
 interface Part { id: string; name: string; summary: string; gaps: Gap[]; page: string }
 
@@ -26,11 +29,11 @@ function Chips({ gaps }: { gaps: Gap[] }) {
 function Details({ gap: g }: { gap: Gap }) {
   const rows: Array<[string, string | undefined]> = [
     ['You answered', g.mine && `${g.mine}${g.sure ? ', and you were sure' : ''}`], ['The answer is', g.key],
-    ['It broke at', g.broke], ['Why', g.why], ['Your doubt', g.doubt],
+    ['It broke at', g.broke], ['Why', g.why], ['You said', g.feel], ['Your doubt', g.doubt],
   ];
   return (
     <>
-      <p>{g.kind === 'missed' && g.explain ? 'You could not explain all of it.' : `${GAP_LABEL[g.kind]}.`}</p>
+      <p>{g.kind === 'doubt' && !g.doubt ? 'Right, but not completely understood.' : g.kind === 'missed' && g.explain ? 'You could not explain all of it.' : `${GAP_LABEL[g.kind]}.`}</p>
       <dl>{rows.map(([name, text]) => text && <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
     </>
   );
@@ -40,33 +43,39 @@ export function GapsView() {
   const { log, topics, record } = useStudy();
   const [files, setFiles] = useState<Record<string, Topic>>({});
   const [questions, setQuestions] = useState<Record<string, OfficialQuestion>>({});
-  const [about, setAbout] = useState(new Map<string, string>());
+  const [about, setAbout] = useState(new Map<string, About>());
   const [failed, setFailed] = useState<string[]>([]);
   const [copied, setCopied] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
-  const used = topics.filter((t) => log.some((e) => e.topic === t.id && ['answer', 'cause', 'doubt'].includes(e.kind)));
+  const used = topics.filter((t) => log.some((e) => e.topic === t.id && ['answer', 'cause', 'doubt', 'status', 'understood'].includes(e.kind)));
   useEffect(() => {
     for (const t of used) {
       loadTopic(t.id).then((f) => setFiles((all) => ({ ...all, [t.id]: f }))).catch(() => setFailed((names) => [...new Set([...names, t.name])]));
     }
   }, [topics, used.length]);
+  const shorts = shortAnswerPages(useTopicFiles());
   const fromPapers = log.some((e) => e.topic === PAPERS);
   useEffect(() => {
     if (!fromPapers) return;
     loadQuestions().then(setQuestions).catch(() => setFailed((names) => [...new Set([...names, 'the papers'])]));
-    // Without this file, only the topic names are missing from the list.
-    loadCoverage().then((c) => setAbout(new Map(c.lines.flatMap((l) => l.questions.map((q): [string, string] => [questionNumber(q.url), shortName(`${l.subject}: ${l.line}`)]))))).catch(() => undefined);
+    loadCoverage().then((c) => setAbout(new Map([
+      ...c.lines.flatMap((l) => l.questions.map((q): [string, About] => [questionNumber(q.url), { ref: q.ref, url: q.url, topic: shortName(`${l.subject}: ${l.line}`) }])),
+      ...c.aptitude.flatMap((l) => l.questions.map((q): [string, About] => [questionNumber(q.url), { ref: q.ref, url: q.url, topic: l.line }])),
+    ]))).catch(() => setFailed((names) => [...new Set([...names, 'extra practice'])]));
   }, [fromPapers]);
 
-  const papers = topicState(log, PAPERS), answered = Object.values(papers.results);
+  // A question answered from a paper may have been solved in a topic since then, so its newest result counts.
+  const papers = topicState(log, PAPERS), newest = resultsByQuestion(log);
+  papers.results = Object.fromEntries(Object.keys(papers.results).flatMap((n) => { const r = newest.get(n); return r ? [[n, r]] : []; }));
+  const answered = Object.values(papers.results);
   const parts: Part[] = [
     ...used.filter((t) => files[t.id]).map((t) => {
       const state = topicState(log, t.id), steps = files[t.id].steps;
       return { id: t.id, name: t.name, summary: countsText(countSteps(steps, state.results)), gaps: topicGaps(steps, state), page: `#/topic/${t.id}/session/` };
     }),
     {
-      id: PAPERS, name: 'Questions from the papers', summary: `Right, sure and without help: ${answered.filter((r) => r === 'ok').length} of the ${answered.length} answered.`,
-      gaps: paperGaps(questions, papers, about), page: '#/question/',
+      id: PAPERS, name: 'Other past questions', summary: `Solved: ${answered.filter((r) => r === 'ok').length} of the ${answered.length} you tried.`,
+      gaps: paperGaps(questions, papers, about).map((g) => ({ ...g, url: g.url && (shorts.get(g.step) ?? g.url) })), page: '#/question/',
     },
   ].filter((p) => p.gaps.length > 0);
   const all = parts.flatMap((p) => p.gaps);
@@ -86,11 +95,11 @@ export function GapsView() {
     }
   };
   return (
-    <main className="page">
+    <><NotesBar here="gaps" /><main className="page">
       <h1>My gaps</h1>
       {failed.length > 0 && <p role="alert" className="alert">These topics did not load, so their gaps are missing here: {failed.join(', ')}. Reload the page.</p>}
       {parts.length === 0 ? (
-        <p className="big">Nothing is open yet. Missed questions, unsure answers and saved doubts collect here.</p>
+        <p className="big">Nothing is open yet. Missed questions, unsure answers, saved doubts and questions you don't fully understand collect here.</p>
       ) : (
         <>
           <div className="gap-sum"><strong>{all.length} open</strong><Chips gaps={all} /></div>
@@ -111,9 +120,12 @@ export function GapsView() {
                       <div>
                         <Details gap={g} />
                         <div className="row">
-                          <a className="btn small go" href={p.page + g.step}>{g.explain ? 'Explain it again' : 'Try it again'}</a>
+                          <a className="btn small go" href={g.url ?? p.page + g.step} {...(g.url?.startsWith('http') && { target: '_blank', rel: 'noopener' })}>{g.explain ? 'Explain it again' : 'Try it again'}</a>
                           {g.doubt && (
                             <button className="btn small" onClick={() => void record({ kind: 'doubt', topic: p.id, step: g.step, attempt: crypto.randomUUID(), text: '' })}>My doubt is cleared</button>
+                          )}
+                          {g.feel && (
+                            <button className="btn small" onClick={() => void record({ kind: 'understood', topic: p.id, step: g.step, attempt: crypto.randomUUID(), level: 0 })}>I understand it now</button>
                           )}
                         </div>
                       </div>
@@ -126,6 +138,6 @@ export function GapsView() {
           <details className="fold"><summary>See it as text</summary><div><textarea ref={box} readOnly rows={12} value={text} aria-label="Your gaps as text" /></div></details>
         </>
       )}
-    </main>
+    </main></>
   );
 }

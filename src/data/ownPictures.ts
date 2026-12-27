@@ -6,6 +6,9 @@ export type Pictures = Record<string, string>;
 // `fresh` means added on this device and not yet sent to the private repository.
 interface Kept { topic: string; pictures: Pictures; fresh: boolean }
 
+// Your own solutions of past questions are kept the same way, one record per question: solution-422834.
+export const SOLUTION = 'solution-';
+
 const inUse = new Map<string, Pictures>();
 let loading: Promise<void> | null = null;
 
@@ -24,7 +27,7 @@ async function store<T>(mode: IDBTransactionMode, job: (s: IDBObjectStore) => ID
 }
 
 export const ownPicture = (topic: string, name: string): string | undefined => inUse.get(topic)?.[name];
-export const countOwn = () => [...inUse].map(([topic, p]) => ({ topic, count: Object.keys(p).length }));
+export const countOwn = () => [...inUse].filter(([topic]) => !topic.startsWith(SOLUTION)).map(([topic, p]) => ({ topic, count: Object.keys(p).length }));
 
 export const readKept = () => store<Kept[]>('readonly', (s) => s.getAll());
 export async function keep(topic: string, pictures: Pictures, fresh: boolean) {
@@ -35,10 +38,17 @@ export async function keep(topic: string, pictures: Pictures, fresh: boolean) {
 // Read them once, before the first note is shown. Without them the note still opens, with the clean copies.
 export const loadOwnPictures = () => (loading ??= readKept().then((all) => all.forEach((k) => inUse.set(k.topic, k.pictures))).catch(() => undefined));
 
+export const solutionsOf = (number: string): Pictures => inUse.get(SOLUTION + number) ?? {};
+export const keepSolutions = (number: string, pictures: Pictures) => keep(SOLUTION + number, pictures, true);
+export async function allSolutions(): Promise<Record<string, Pictures>> {
+  const all = await readKept().catch(() => []);
+  return Object.fromEntries(all.filter((k) => k.topic.startsWith(SOLUTION) && Object.keys(k.pictures).length).map((k) => [k.topic.slice(SOLUTION.length), k.pictures]));
+}
+
 // Only pictures get through, because the file could be anything.
-export function checkPictures(content: unknown): Pictures {
+export function checkPictures(content: unknown, mayBeEmpty = false): Pictures {
   const entries = content && typeof content === 'object' && !Array.isArray(content) ? Object.entries(content) : [];
-  if (!entries.length || !entries.every(([, v]) => typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(v))) throw new Error('This is not a file with GateOS pictures. Nothing was changed.');
+  if ((!entries.length && !mayBeEmpty) || !entries.every(([, v]) => typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(v))) throw new Error('This is not a file with GateOS pictures. Nothing was changed.');
   return Object.fromEntries(entries) as Pictures;
 }
 

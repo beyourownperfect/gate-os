@@ -21,7 +21,7 @@ export function SessionEnd({ counts: c, open, results, onGaps, onRestart }: Prop
       <div className="row">
         {open.length > 0 && <button className="btn go" onClick={onGaps}>Go through the gaps now</button>}
         <a className="btn" href="#/gaps">See my gaps as a list</a>
-        <button className="btn" onClick={onRestart}>Do the whole session again</button>
+        <button className="btn" onClick={onRestart}>Do the whole traversal again</button>
       </div>
       <p className="soft">Doing it again keeps every earlier answer.</p>
     </>
