@@ -522,9 +522,9 @@ mark { background: #ffd45c; color: #1d1f3b; border-radius: 3px; padding: 1px 0; 
 :root[data-theme='dark'] .apart-art .fill { stroke: var(--ink); }
 @media (max-width: 860px) {
   .roadmap { grid-template-columns: minmax(0, 1fr); }
-  .roadmap .side { grid-area: 1 / 1 / 2 / 2; margin: 0; padding: 16px; width: auto; background: var(--navy); }
+  .roadmap .side { grid-area: 2 / 1 / 3 / 2; margin: 0; padding: 0 16px 20px; width: auto; background: var(--navy); }
   .roadmap .side > .soft { display: none; }
-  .roadmap .paper-top { grid-area: 2 / 1 / 3 / 2; padding: 10px 16px 22px; }
+  .roadmap .paper-top { grid-area: 1 / 1 / 2 / 2; padding: 20px 16px; }
   .roadmap .paper-body > div:first-child { grid-area: 3 / 1 / 4 / 2; padding: 20px 16px 40px; }
   .apart { padding-inline: 12px; }
   .apart-top { padding: 20px 16px 16px; }
