@@ -32,5 +32,18 @@
     "2-3.21.47": "Kept for a mock paper.",
     "2-3.21.48": "Kept for a mock paper.",
     "2-3.21.51": "Belongs to file organization and indexing."
+  },
+  "ip-fragmentation": {
+    "2-2.16.8": "Kept for a mock paper.",
+    "2-2.14.4": "Kept for a mock paper.",
+    "2-2.14.5": "Kept for a mock paper.",
+    "2-2.16.7": "Kept for a mock paper.",
+    "2-2.34.15": "Kept for a mock paper.",
+    "2-2.16.6": "Belongs to IP addressing.",
+    "2-2.16.5": "Belongs to IP addressing.",
+    "2-2.34.14": "Belongs to IP addressing.",
+    "2-2.34.13": "Belongs to IP addressing.",
+    "2-2.34.12": "Belongs to IP addressing.",
+    "2-2.34.11": "Belongs to IP addressing."
   }
 }

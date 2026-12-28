@@ -108,7 +108,7 @@ def make():
     rows = {(s, name): [] for s, lines in S.items() for name in lines}
     for q in sorted(questions, key=year, reverse=True):
         n = number(q['url'])
-        status = 'full' if n in full else 'short' if n in short else 'dropped' if q['id'] in DROPPED else 'missing' if is_recent(q) else 'extra'
+        status = 'full' if n in full else 'dropped' if q['id'] in DROPPED else 'short' if n in short else 'missing' if is_recent(q) else 'extra'
         row = {'id': q['id'], 'ref': short_ref(q), 'recent': is_recent(q), 'url': q['url'], 'status': status}
         if status == 'missing' and q['ref'].startswith(LOCKED):
             row['locked'] = True
