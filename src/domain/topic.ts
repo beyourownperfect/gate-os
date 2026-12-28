@@ -101,6 +101,7 @@ export interface PastQuestionStep extends StepBase {
   opts?: string[];
   a?: OneOrMany<number>;
   ans?: number;
+  accept?: Array<[number, number]>; // when the official key is a range: every number inside it is right too
   needs: string[]; // the ideas it depends on, always earlier in the path
   url: string;
   see: string;
@@ -115,6 +116,10 @@ export interface PastQuestionStep extends StepBase {
   change: Variation;
   keep: string;
 }
+
+// The official key can be a range, such as 86.5 to 89.5.
+export const rightNumber = (s: Pick<PastQuestionStep, 'ans' | 'accept'>, n: number | undefined): boolean =>
+  n !== undefined && (n === s.ans || Boolean(s.accept?.some(([low, high]) => n >= low && n <= high)));
 
 export type Step = SayStep | NumStep | PastQuestionStep;
 
