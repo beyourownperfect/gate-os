@@ -254,5 +254,33 @@
   "change": "New topic: buckets, the congestion window and the timers of TCP.",
   "explain": 27,
   "solve": 20
+ },
+ {
+  "id": "ip-addressing",
+  "name": "IP addressing and subnetting",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 2,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "First version",
+  "explain": 33,
+  "solve": 10
+ },
+ {
+  "id": "cidr",
+  "name": "CIDR, VLSM and route aggregation",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 3,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "First version",
+  "explain": 21,
+  "solve": 9
  }
 ]
