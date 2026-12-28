@@ -210,5 +210,20 @@
   "change": "New topic: UDP, TCP segments, connections, flow control and sockets",
   "explain": 35,
   "solve": 19
+ },
+ {
+  "id": "ethernet-switching",
+  "name": "Ethernet and switching",
+  "subject": "Computer Networks",
+  "lines": [
+   "Layering and switching",
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: the Ethernet frame, connecting devices, spanning tree, packet switching",
+  "explain": 28,
+  "solve": 9
  }
 ]

@@ -98,5 +98,30 @@
   "2-2.9.7": "Belongs to TCP congestion control and timers.",
   "2-2.9.8": "Belongs to TCP congestion control and timers.",
   "2-2.9.9": "Belongs to TCP congestion control and timers."
+ },
+ "ethernet-switching": {
+  "2-2.22.5": "Belongs to the topic Error detection.",
+  "2-2.5.2": "Belongs to the topic Error detection.",
+  "2-2.5.3": "Belongs to the topic Error detection.",
+  "2-2.15.2": "Belongs to the topic Error detection.",
+  "2-2.12.4": "Belongs to the topic Error detection.",
+  "2-2.13.6": "Belongs to the topic Access control.",
+  "2-2.27.1": "Belongs to the topic Access control.",
+  "2-2.6.3": "Belongs to the topic Access control.",
+  "2-2.6.2": "Belongs to the topic Access control.",
+  "2-2.13.3": "Belongs to the topic Access control.",
+  "2-2.8.2": "Belongs to the topic Flow control.",
+  "2-2.23.7": "Belongs to the topic Flow control.",
+  "2-2.30.11": "Belongs to the topic Flow control.",
+  "2-2.33.4": "Belongs to the topic Flow control.",
+  "2-2.33.3": "Belongs to the topic Flow control.",
+  "2-2.30.10": "Belongs to the topic Flow control.",
+  "2-2.33.2": "Belongs to the topic Flow control.",
+  "2-2.22.6": "Belongs to the topic IP addressing.",
+  "2-2.13.4": "Belongs to the topic IP addressing.",
+  "2-2.23.9": "Belongs to the topic Application layer.",
+  "2-2.10.1": "Kept for a mock paper.",
+  "2-2.25.1": "Kept for a mock paper.",
+  "2-2.5.4": "Kept for a mock paper."
  }
 }
