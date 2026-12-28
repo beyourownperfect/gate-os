@@ -140,5 +140,19 @@
   "change": "New topic: delays, stop-and-wait, go-back-N and selective repeat",
   "explain": 36,
   "solve": 24
+ },
+ {
+  "id": "application-layer",
+  "name": "Application layer",
+  "subject": "Computer Networks",
+  "lines": [
+   "DNS and HTTP"
+  ],
+  "version": 3,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "Clearer wording and order.",
+  "explain": 31,
+  "solve": 8
  }
 ]
