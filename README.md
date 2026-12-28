@@ -1,30 +1,44 @@
-# GATE OS
+# GateOS
 
-GATE OS is a local-first study workspace for GATE CSE. The first release focuses on a PYQ revision tracker and concept-linked visual notes.
+A study app for one person and one exam: GATE Computer Science, February 2027.
+You explain an idea out loud, compare it with your note, solve the past questions that use it, and see what is still open.
 
-## Current version
+## How it works
 
-Local-first study app with the Phase 1 daily session and question capture workflows. See the [project guide](docs/PROJECT_GUIDE.md) for implemented workflows and limitations.
+1. **A topic is a file.** Each session is one `topic.json` with its pictures, in `public/topics/<name>/`. The app only plays it.
+2. **Every answer goes into one log.** Entries are only ever added. Gaps, progress and "seen before" are worked out from the log, never stored.
+3. **Rules are kept away from screens.** `src/domain/` has no screen code, so each rule can be read and tested on its own.
+4. **There is no server and no AI in the app.** Everything is kept in the browser, and one backup file holds it all. If you connect it, the log also syncs between your devices through a private repository in your own GitHub.
 
-## Stack
+## Where things are
 
-Dependency-free HTML, CSS, and JavaScript. Data persists in the browser using IndexedDB; no account, backend, AI service, or network connection is needed. A service worker supports offline use after the first load.
+| Folder | What is in it |
+| --- | --- |
+| `src/domain/` | The rules: the log, gaps, coverage, roadmap, schedules |
+| `src/data/` | Saving, backup, loading topics |
+| `src/views/` | The screens. `session/` is the study session |
+| `src/components/pictures/` | The moving pictures |
+| `src/old/` | The first GateOS app, kept so its records still open (`?old`) |
+| `tools/` | Python scripts that add and check topics |
+| `docs/DECISIONS.md` | Why things are the way they are |
 
-## Run
+## Run it
 
-Serve this folder with any static file server (for example `python -m http.server 5173`) and open `http://localhost:5173`. Browser storage and service workers require localhost or HTTPS. No install step is needed.
+```bash
+npm install
+npm run dev                      # http://127.0.0.1:5173
+npm run typecheck && npm test    # the rules, the log and the backup
+python3 tools/check_topics.py    # every topic: answers, order, pictures, nothing missing
+```
 
-## Use
+## Add or correct a topic
 
-Add subjects/topics, create PYQs, record attempts, and associate questions and visual note packages with concepts. Back up from Settings to export a JSON archive; restore it there. Attachments are included in the archive.
+```bash
+python3 tools/add_topic.py <folder with topic.json and img> --lines "Linked lists" --change "What is new, in one line"
+```
 
-## PWA
+It stops if a question is missing, an answer differs from the key, an idea comes after the question that needs it, or a step that may have saved answers has disappeared.
 
-On localhost/HTTPS, use the browser's Install option. The app shell is cached for offline use. Browser storage is local to that browser profile; export backups regularly.
+## Publishing
 
-## Documentation
-
-- [Requirements](docs/PRODUCT_REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Project guide and recommendations](docs/PROJECT_GUIDE.md) · [Official GATE CSE 2027 syllabus](docs/GATE_CSE_2027_SYLLABUS.md)
-- [UX](docs/UX_DESIGN.md) · [Visual notes workflow](docs/VISUAL_NOTES_WORKFLOW.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [Roadmap](docs/ROADMAP.md) · [AI roadmap](docs/AI_ROADMAP.md) · [Testing](docs/TESTING.md)
-- [Security and data](docs/SECURITY_AND_DATA.md) · [Decisions](docs/DECISIONS.md) · [Changelog](docs/CHANGELOG.md) · [Known issues](docs/KNOWN_ISSUES.md)
+`.github/workflows/deploy.yml` publishes every push to `main`, `master` or `refactor/react-ts`. Work happens on another branch and is tried out before it goes there.

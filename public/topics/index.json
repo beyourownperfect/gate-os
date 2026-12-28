@@ -1,0 +1,286 @@
+[
+ {
+  "id": "arrays",
+  "name": "Arrays",
+  "subject": "Data Structures",
+  "lines": [
+   "Arrays"
+  ],
+  "version": 5,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Clearer wording.",
+  "explain": 21,
+  "solve": 12
+ },
+ {
+  "id": "linked-lists",
+  "name": "Linked lists",
+  "subject": "Data Structures",
+  "lines": [
+   "Linked lists"
+  ],
+  "version": 4,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Clearer wording.",
+  "explain": 10,
+  "solve": 10
+ },
+ {
+  "id": "transactions",
+  "name": "Transactions",
+  "subject": "Databases",
+  "lines": [
+   "Transactions and concurrency control"
+  ],
+  "version": 4,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Clearer wording.",
+  "explain": 19,
+  "solve": 14
+ },
+ {
+  "id": "boolean-algebra",
+  "name": "Boolean algebra",
+  "subject": "Digital Logic",
+  "lines": [
+   "Boolean algebra"
+  ],
+  "version": 3,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "Boolean algebra: notes, 16 past questions in full, 36 short answers.",
+  "explain": 27,
+  "solve": 16
+ },
+ {
+  "id": "normal-forms",
+  "name": "Normal forms",
+  "subject": "Databases",
+  "lines": [
+   "Normal forms"
+  ],
+  "version": 2,
+  "added": "2026-12-26",
+  "updated": "2026-12-26",
+  "change": "New topic: 1NF to BCNF. 13 past questions in full, 4 short answers.",
+  "explain": 16,
+  "solve": 13
+ },
+ {
+  "id": "relational-model",
+  "name": "Keys and dependencies",
+  "subject": "Databases",
+  "lines": [
+   "Relational model and integrity constraints",
+   "Normal forms"
+  ],
+  "version": 3,
+  "added": "2026-12-26",
+  "updated": "2026-12-27",
+  "change": "Full workings for minimal cover and projection",
+  "explain": 25,
+  "solve": 18
+ },
+ {
+  "id": "decomposition",
+  "name": "Decomposition",
+  "subject": "Databases",
+  "lines": [
+   "Normal forms"
+  ],
+  "version": 3,
+  "added": "2026-12-26",
+  "updated": "2026-12-27",
+  "change": "Full workings for minimal cover and projection",
+  "explain": 17,
+  "solve": 10
+ },
+ {
+  "id": "sql",
+  "name": "SQL",
+  "subject": "Databases",
+  "lines": [
+   "SQL"
+  ],
+  "version": 1,
+  "added": "2026-12-27",
+  "updated": "2026-12-27",
+  "change": "New topic: SQL. 25 past questions in full, 32 short answers.",
+  "explain": 37,
+  "solve": 25
+ },
+ {
+  "id": "relational-algebra",
+  "name": "Relational algebra",
+  "subject": "Databases",
+  "lines": [
+   "Relational algebra"
+  ],
+  "version": 1,
+  "added": "2026-12-27",
+  "updated": "2026-12-27",
+  "change": "New topic: Relational algebra. 19 past questions in full, 26 short answers.",
+  "explain": 26,
+  "solve": 19
+ },
+ {
+  "id": "error-control-osi",
+  "name": "Error control and layers",
+  "subject": "Computer Networks",
+  "lines": [
+   "Layering and switching",
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: errors, CRC, layers, encoding and framing. 15 past questions in full, 7 short answers.",
+  "explain": 35,
+  "solve": 16
+ },
+ {
+  "id": "flow-control",
+  "name": "Flow control",
+  "subject": "Computer Networks",
+  "lines": [
+   "Performance metrics",
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: delays, stop-and-wait, go-back-N and selective repeat",
+  "explain": 36,
+  "solve": 24
+ },
+ {
+  "id": "access-control",
+  "name": "Access control",
+  "subject": "Computer Networks",
+  "lines": [
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: access control. 14 past questions in full, 4 short answers.",
+  "explain": 30,
+  "solve": 14
+ },
+ {
+  "id": "ethernet-switching",
+  "name": "Ethernet and switching",
+  "subject": "Computer Networks",
+  "lines": [
+   "Layering and switching",
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: the Ethernet frame, connecting devices, spanning tree, packet switching",
+  "explain": 28,
+  "solve": 9
+ },
+ {
+  "id": "ip-addressing",
+  "name": "IP addressing and subnetting",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 3,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "First version",
+  "explain": 33,
+  "solve": 10
+ },
+ {
+  "id": "cidr",
+  "name": "CIDR, VLSM and route aggregation",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 4,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "First version",
+  "explain": 21,
+  "solve": 9
+ },
+ {
+  "id": "ip-fragmentation",
+  "name": "IP and fragmentation",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic.",
+  "explain": 32,
+  "solve": 17
+ },
+ {
+  "id": "routing",
+  "name": "Routing",
+  "subject": "Computer Networks",
+  "lines": [
+   "Routing: distance vector and link state"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: forwarding, distance vector, counting to infinity, link state",
+  "explain": 32,
+  "solve": 15
+ },
+ {
+  "id": "udp-tcp",
+  "name": "UDP and TCP",
+  "subject": "Computer Networks",
+  "lines": [
+   "TCP flow and congestion control, sockets"
+  ],
+  "version": 3,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: UDP, TCP segments, connections, flow control and sockets",
+  "explain": 35,
+  "solve": 19
+ },
+ {
+  "id": "tcp-congestion",
+  "name": "TCP congestion and timers",
+  "subject": "Computer Networks",
+  "lines": [
+   "TCP flow and congestion control, sockets"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: buckets, the congestion window and the timers of TCP.",
+  "explain": 27,
+  "solve": 20
+ },
+ {
+  "id": "application-layer",
+  "name": "Application layer",
+  "subject": "Computer Networks",
+  "lines": [
+   "DNS and HTTP"
+  ],
+  "version": 3,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "Clearer wording and order.",
+  "explain": 31,
+  "solve": 8
+ }
+]

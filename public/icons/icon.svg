@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- An AND gate: two inputs, one output -->
+  <rect width="64" height="64" rx="14" fill="#1d1f3b"/>
+  <path d="M5 23H18M5 41H18M49 32H59" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M18 14H30A18 18 0 0 1 30 50H18Z" fill="#ffc31f" stroke="#ffc31f" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M40 22L28 42L21 34" fill="none" stroke="#1d1f3b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

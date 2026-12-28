@@ -1,0 +1,89 @@
+{
+ "arrays": {},
+ "transactions": {
+  "2-3.27.1": "Session 2: locks and timestamps.",
+  "2-3.25.17": "Session 2: locks and timestamps.",
+  "2-3.25.16": "Session 2: locks and timestamps.",
+  "2-3.24.1": "Session 2: locks and timestamps.",
+  "2-3.25.13": "Session 2: locks and timestamps."
+ },
+ "boolean-algebra": {
+  "2-4.4.30": "Kept for a mock paper.",
+  "2-4.4.31": "Kept for a mock paper.",
+  "2-4.4.32": "Kept for a mock paper."
+ },
+ "relational-model": {
+  "2-3.7.1": "Kept for a mock paper.",
+  "2-3.1.1": "Kept for a mock paper.",
+  "2-3.6.46": "Kept for a mock paper.",
+  "2-3.10.1": "Kept for a mock paper."
+ },
+ "normal-forms": {
+  "2-3.1.1": "Kept for a mock paper.",
+  "2-3.6.46": "Kept for a mock paper.",
+  "2-3.10.1": "Kept for a mock paper."
+ },
+ "decomposition": {
+  "2-3.1.1": "Kept for a mock paper.",
+  "2-3.6.46": "Kept for a mock paper.",
+  "2-3.10.1": "Kept for a mock paper."
+ },
+ "sql": {
+  "2-3.21.47": "Kept for a mock paper.",
+  "2-3.21.48": "Kept for a mock paper.",
+  "2-3.21.51": "Belongs to file organization and indexing."
+ },
+ "flow-control": {
+  "2-2.7.1": "Kept for a mock paper.",
+  "2-2.26.1": "Kept for a mock paper.",
+  "2-2.5.4": "Kept for a mock paper."
+ },
+ "access-control": {
+  "2-2.5.4": "Kept for a mock paper."
+ },
+ "ip-fragmentation": {
+  "2-2.16.8": "Kept for a mock paper.",
+  "2-2.14.4": "Kept for a mock paper.",
+  "2-2.14.5": "Kept for a mock paper.",
+  "2-2.16.7": "Kept for a mock paper.",
+  "2-2.34.15": "Kept for a mock paper."
+ },
+ "routing": {
+  "2-2.28.10": "Kept for a mock paper.",
+  "2-2.29.1": "Kept for a mock paper."
+ },
+ "udp-tcp": {
+  "2-2.2.1": "Kept for a mock paper.",
+  "2-2.35.14": "Kept for a mock paper.",
+  "2-2.9.8": "Belongs to TCP congestion control and timers."
+ },
+ "ethernet-switching": {
+  "2-2.10.1": "Kept for a mock paper.",
+  "2-2.25.1": "Kept for a mock paper.",
+  "2-2.5.4": "Kept for a mock paper."
+ },
+ "error-control-osi": {
+  "2-2.10.1": "Kept for a mock paper.",
+  "2-2.25.1": "Kept for a mock paper.",
+  "2-2.5.4": "Kept for a mock paper."
+ },
+ "tcp-congestion": {
+  "2-2.9.8": "Kept for a mock paper.",
+  "2-2.2.1": "Kept for a mock paper.",
+  "2-2.35.14": "Kept for a mock paper."
+ },
+ "ip-addressing": {
+  "2-2.16.8": "Kept for a mock paper.",
+  "2-2.14.4": "Kept for a mock paper.",
+  "2-2.14.5": "Kept for a mock paper.",
+  "2-2.16.7": "Kept for a mock paper.",
+  "2-2.34.15": "Kept for a mock paper."
+ },
+ "cidr": {
+  "2-2.16.8": "Kept for a mock paper.",
+  "2-2.14.4": "Kept for a mock paper.",
+  "2-2.14.5": "Kept for a mock paper.",
+  "2-2.16.7": "Kept for a mock paper.",
+  "2-2.34.15": "Kept for a mock paper."
+ }
+}

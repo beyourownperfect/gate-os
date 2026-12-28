@@ -1,0 +1,25 @@
+# Checks every change. It never publishes anything; deploy.yml does that.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: python3 tools/check_topics.py
+      - run: npm run build
