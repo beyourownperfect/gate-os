@@ -145,5 +145,20 @@
   "2-2.13.3": "Belongs to Access control.",
   "2-2.30.10": "Belongs to Flow control.",
   "2-2.33.2": "Belongs to Flow control."
+ },
+ "tcp-congestion": {
+  "2-2.9.8": "Kept for a mock paper.",
+  "2-2.2.1": "Kept for a mock paper.",
+  "2-2.35.14": "Kept for a mock paper.",
+  "2-2.35.9": "In the topic on IP and fragmentation.",
+  "2-2.35.15": "In the topic on UDP and TCP.",
+  "2-2.35.13": "In the topic on UDP and TCP.",
+  "2-2.35.12": "In the topic on UDP and TCP.",
+  "2-2.35.11": "In the topic on UDP and TCP.",
+  "2-2.35.10": "In the topic on UDP and TCP.",
+  "2-2.38.2": "In the topic on UDP and TCP.",
+  "2-2.35.7": "In the topic on UDP and TCP.",
+  "2-2.37.3": "In the topic on UDP and TCP.",
+  "2-2.35.6": "In the topic on UDP and TCP."
  }
 }
