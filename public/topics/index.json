@@ -125,5 +125,20 @@
   "change": "New topic: Relational algebra. 19 past questions in full, 26 short answers.",
   "explain": 26,
   "solve": 19
+ },
+ {
+  "id": "error-control-osi",
+  "name": "Error control and layers",
+  "subject": "Computer Networks",
+  "lines": [
+   "Layering and switching",
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: errors, CRC, layers, encoding and framing. 15 past questions in full, 7 short answers.",
+  "explain": 35,
+  "solve": 16
  }
 ]
