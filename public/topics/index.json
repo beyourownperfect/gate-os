@@ -125,5 +125,19 @@
   "change": "New topic: Relational algebra. 19 past questions in full, 26 short answers.",
   "explain": 26,
   "solve": 19
+ },
+ {
+  "id": "access-control",
+  "name": "Access control",
+  "subject": "Computer Networks",
+  "lines": [
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: access control. 14 past questions in full, 5 short answers.",
+  "explain": 30,
+  "solve": 14
  }
 ]
