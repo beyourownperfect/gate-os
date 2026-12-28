@@ -32,5 +32,20 @@
     "2-3.21.47": "Kept for a mock paper.",
     "2-3.21.48": "Kept for a mock paper.",
     "2-3.21.51": "Belongs to file organization and indexing."
+  },
+  "tcp-congestion": {
+    "2-2.9.8": "Kept for a mock paper.",
+    "2-2.2.1": "Kept for a mock paper.",
+    "2-2.35.14": "Kept for a mock paper.",
+    "2-2.35.9": "In the topic on IP and fragmentation.",
+    "2-2.35.15": "In the topic on UDP and TCP.",
+    "2-2.35.13": "In the topic on UDP and TCP.",
+    "2-2.35.12": "In the topic on UDP and TCP.",
+    "2-2.35.11": "In the topic on UDP and TCP.",
+    "2-2.35.10": "In the topic on UDP and TCP.",
+    "2-2.38.2": "In the topic on UDP and TCP.",
+    "2-2.35.7": "In the topic on UDP and TCP.",
+    "2-2.37.3": "In the topic on UDP and TCP.",
+    "2-2.35.6": "In the topic on UDP and TCP."
   }
 }
