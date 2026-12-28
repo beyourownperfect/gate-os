@@ -125,5 +125,19 @@
   "change": "New topic: Relational algebra. 19 past questions in full, 26 short answers.",
   "explain": 26,
   "solve": 19
+ },
+ {
+  "id": "application-layer",
+  "name": "Application layer",
+  "subject": "Computer Networks",
+  "lines": [
+   "DNS and HTTP"
+  ],
+  "version": 2,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: DNS and HTTP, with mail and ports. 8 past questions in full, 10 short answers.",
+  "explain": 31,
+  "solve": 8
  }
 ]
