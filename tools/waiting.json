@@ -32,5 +32,35 @@
     "2-3.21.47": "Kept for a mock paper.",
     "2-3.21.48": "Kept for a mock paper.",
     "2-3.21.51": "Belongs to file organization and indexing."
+  },
+  "ip-addressing": {
+    "2-2.16.8": "Kept for a mock paper.",
+    "2-2.14.4": "Kept for a mock paper.",
+    "2-2.14.5": "Kept for a mock paper.",
+    "2-2.16.7": "Kept for a mock paper.",
+    "2-2.34.15": "Kept for a mock paper.",
+    "2-2.17.7": "In the topic on IP packets and fragmentation.",
+    "2-2.17.8": "In the topic on IP packets and fragmentation.",
+    "2-2.17.9": "In the topic on IP packets and fragmentation.",
+    "2-2.17.10": "In the topic on IP packets and fragmentation.",
+    "2-2.17.11": "In the topic on IP packets and fragmentation.",
+    "2-2.16.3": "In the topic on IP packets and fragmentation.",
+    "2-2.16.4": "In the topic on IP packets and fragmentation.",
+    "2-2.16.5": "In the topic on the application layer."
+  },
+  "cidr": {
+    "2-2.16.8": "Kept for a mock paper.",
+    "2-2.14.4": "Kept for a mock paper.",
+    "2-2.14.5": "Kept for a mock paper.",
+    "2-2.16.7": "Kept for a mock paper.",
+    "2-2.34.15": "Kept for a mock paper.",
+    "2-2.17.7": "In the topic on IP packets and fragmentation.",
+    "2-2.17.8": "In the topic on IP packets and fragmentation.",
+    "2-2.17.9": "In the topic on IP packets and fragmentation.",
+    "2-2.17.10": "In the topic on IP packets and fragmentation.",
+    "2-2.17.11": "In the topic on IP packets and fragmentation.",
+    "2-2.16.3": "In the topic on IP packets and fragmentation.",
+    "2-2.16.4": "In the topic on IP packets and fragmentation.",
+    "2-2.16.5": "In the topic on the application layer."
   }
 }
