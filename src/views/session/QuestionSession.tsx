@@ -5,7 +5,7 @@ import { Pictures } from '../../components/pictures/Pictures';
 import { pictureUrl } from '../../data/topics';
 import { grade } from '../../domain/log';
 import { TESTS } from '../../domain/marks';
-import { answerText, asList, LETTERS, type PastQuestionStep, type SayStep } from '../../domain/topic';
+import { answerText, asList, LETTERS, rightNumber, type PastQuestionStep, type SayStep } from '../../domain/topic';
 import { play } from '../../fun/sounds';
 import { Solution } from './Solution';
 import type { StepProps } from './types';
@@ -62,7 +62,7 @@ export function QuestionSession({ step: s, topicId, topic, draft, setDraft, answ
 
   const several = Array.isArray(s.a), key = asList(s.a), picked = draft.picked ?? [];
   const hasAnswer = s.opts ? picked.length > 0 : draft.value !== undefined;
-  const right = s.opts ? same(picked, key) : draft.value === s.ans;
+  const right = s.opts ? same(picked, key) : rightNumber(s, draft.value);
   const answered = draft.sure !== undefined, hints = draft.hints ?? 0, helped = Boolean(draft.helped) || hints > 0;
 
   const pick = (i: number) => {
