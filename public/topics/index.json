@@ -133,10 +133,10 @@
   "lines": [
    "DNS and HTTP"
   ],
-  "version": 2,
+  "version": 3,
   "added": "2026-12-28",
   "updated": "2026-12-28",
-  "change": "New topic: DNS and HTTP, with mail and ports. 8 past questions in full, 10 short answers.",
+  "change": "Clearer wording and order.",
   "explain": 31,
   "solve": 8
  }
