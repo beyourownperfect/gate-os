@@ -32,5 +32,21 @@
     "2-3.21.47": "Kept for a mock paper.",
     "2-3.21.48": "Kept for a mock paper.",
     "2-3.21.51": "Belongs to file organization and indexing."
+  },
+  "udp-tcp": {
+    "2-2.2.1": "Kept for a mock paper.",
+    "2-2.35.14": "Kept for a mock paper.",
+    "2-2.35.8": "Belongs to TCP congestion control and timers.",
+    "2-2.35.9": "Belongs to IP and fragmentation.",
+    "2-2.35.6": "Belongs to the application layer.",
+    "2-2.9.1": "Belongs to TCP congestion control and timers.",
+    "2-2.9.2": "Belongs to TCP congestion control and timers.",
+    "2-2.9.3": "Belongs to TCP congestion control and timers.",
+    "2-2.9.4": "Belongs to TCP congestion control and timers.",
+    "2-2.9.5": "Belongs to TCP congestion control and timers.",
+    "2-2.9.6": "Belongs to TCP congestion control and timers.",
+    "2-2.9.7": "Belongs to TCP congestion control and timers.",
+    "2-2.9.8": "Belongs to TCP congestion control and timers.",
+    "2-2.9.9": "Belongs to TCP congestion control and timers."
   }
 }

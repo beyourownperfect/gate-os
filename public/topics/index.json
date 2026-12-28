@@ -125,5 +125,19 @@
   "change": "New topic: Relational algebra. 19 past questions in full, 26 short answers.",
   "explain": 26,
   "solve": 19
+ },
+ {
+  "id": "udp-tcp",
+  "name": "UDP and TCP",
+  "subject": "Computer Networks",
+  "lines": [
+   "TCP flow and congestion control, sockets"
+  ],
+  "version": 2,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: UDP, TCP segments, connections, flow control and sockets",
+  "explain": 35,
+  "solve": 19
  }
 ]
