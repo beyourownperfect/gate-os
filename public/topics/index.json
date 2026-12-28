@@ -168,5 +168,19 @@
   "change": "New topic: access control. 14 past questions in full, 4 short answers.",
   "explain": 30,
   "solve": 14
+ },
+ {
+  "id": "ip-fragmentation",
+  "name": "IP and fragmentation",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic.",
+  "explain": 32,
+  "solve": 17
  }
 ]

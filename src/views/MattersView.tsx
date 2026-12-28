@@ -27,7 +27,7 @@ export function MattersView({ topicId, topic, wanted }: { topicId: string; topic
   return (
     <main className="page">
       {wanted && cameFrom().page !== '' && <a href={`#/${cameFrom().page}`}>{cameFrom().back}</a>}
-      <h1>What GATE asks from {topic.short === topic.short.toUpperCase() ? topic.short : topic.short.toLowerCase()}</h1>
+      <h1>What GATE asks from {topic.short.split(' ').map((word) => (word === word.toUpperCase() ? word : word.toLowerCase())).join(' ')}</h1>
       <p className="big">{m.lead}</p>
       <div className="bars">
         {m.counts.map(([name, all, recent]) => (
