@@ -182,5 +182,19 @@
   "change": "New topic.",
   "explain": 32,
   "solve": 17
+ },
+ {
+  "id": "routing",
+  "name": "Routing",
+  "subject": "Computer Networks",
+  "lines": [
+   "Routing: distance vector and link state"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: forwarding, distance vector, counting to infinity, link state",
+  "explain": 32,
+  "solve": 15
  }
 ]

@@ -75,5 +75,12 @@
   "2-2.34.13": "Belongs to IP addressing.",
   "2-2.34.12": "Belongs to IP addressing.",
   "2-2.34.11": "Belongs to IP addressing."
+ },
+ "routing": {
+  "2-2.28.10": "Kept for a mock paper.",
+  "2-2.29.1": "Kept for a mock paper.",
+  "2-2.28.6": "Belongs to IP and fragmentation.",
+  "2-2.28.8": "Belongs to flow control.",
+  "2-2.21.2": "Belongs to flow control."
  }
 }
