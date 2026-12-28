@@ -48,5 +48,19 @@
   "2-2.12.4": "In another topic of Computer Networks.",
   "2-2.6.2": "In another topic of Computer Networks.",
   "2-2.13.3": "In another topic of Computer Networks."
+ },
+ "access-control": {
+  "2-2.5.4": "Kept for a mock paper.",
+  "2-2.30.11": "Belongs to flow control.",
+  "2-2.13.5": "Belongs to Ethernet and switching.",
+  "2-2.33.4": "Belongs to flow control.",
+  "2-2.13.4": "Belongs to IP addressing.",
+  "2-2.5.3": "Belongs to error control.",
+  "2-2.15.2": "Belongs to error control.",
+  "2-2.5.2": "Belongs to error control.",
+  "2-2.12.4": "Belongs to error control.",
+  "2-2.33.3": "Belongs to flow control.",
+  "2-2.30.10": "Belongs to flow control.",
+  "2-2.33.2": "Belongs to flow control."
  }
 }
