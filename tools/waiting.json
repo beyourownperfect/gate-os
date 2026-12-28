@@ -32,5 +32,12 @@
     "2-3.21.47": "Kept for a mock paper.",
     "2-3.21.48": "Kept for a mock paper.",
     "2-3.21.51": "Belongs to file organization and indexing."
+  },
+  "routing": {
+    "2-2.28.10": "Kept for a mock paper.",
+    "2-2.29.1": "Kept for a mock paper.",
+    "2-2.28.6": "Belongs to IP and fragmentation.",
+    "2-2.28.8": "Belongs to flow control.",
+    "2-2.21.2": "Belongs to flow control."
   }
 }
