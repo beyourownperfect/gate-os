@@ -125,5 +125,162 @@
   "change": "New topic: Relational algebra. 19 past questions in full, 26 short answers.",
   "explain": 26,
   "solve": 19
+ },
+ {
+  "id": "error-control-osi",
+  "name": "Error control and layers",
+  "subject": "Computer Networks",
+  "lines": [
+   "Layering and switching",
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: errors, CRC, layers, encoding and framing. 15 past questions in full, 7 short answers.",
+  "explain": 35,
+  "solve": 16
+ },
+ {
+  "id": "flow-control",
+  "name": "Flow control",
+  "subject": "Computer Networks",
+  "lines": [
+   "Performance metrics",
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: delays, stop-and-wait, go-back-N and selective repeat",
+  "explain": 36,
+  "solve": 24
+ },
+ {
+  "id": "access-control",
+  "name": "Access control",
+  "subject": "Computer Networks",
+  "lines": [
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: access control. 14 past questions in full, 4 short answers.",
+  "explain": 30,
+  "solve": 14
+ },
+ {
+  "id": "ethernet-switching",
+  "name": "Ethernet and switching",
+  "subject": "Computer Networks",
+  "lines": [
+   "Layering and switching",
+   "Data link layer: error detection, medium access, Ethernet"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: the Ethernet frame, connecting devices, spanning tree, packet switching",
+  "explain": 28,
+  "solve": 9
+ },
+ {
+  "id": "ip-addressing",
+  "name": "IP addressing and subnetting",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 3,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "First version",
+  "explain": 33,
+  "solve": 10
+ },
+ {
+  "id": "cidr",
+  "name": "CIDR, VLSM and route aggregation",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 4,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "First version",
+  "explain": 21,
+  "solve": 9
+ },
+ {
+  "id": "ip-fragmentation",
+  "name": "IP and fragmentation",
+  "subject": "Computer Networks",
+  "lines": [
+   "IPv4 fragmentation, CIDR, NAT"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic.",
+  "explain": 32,
+  "solve": 17
+ },
+ {
+  "id": "routing",
+  "name": "Routing",
+  "subject": "Computer Networks",
+  "lines": [
+   "Routing: distance vector and link state"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: forwarding, distance vector, counting to infinity, link state",
+  "explain": 32,
+  "solve": 15
+ },
+ {
+  "id": "udp-tcp",
+  "name": "UDP and TCP",
+  "subject": "Computer Networks",
+  "lines": [
+   "TCP flow and congestion control, sockets"
+  ],
+  "version": 3,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: UDP, TCP segments, connections, flow control and sockets",
+  "explain": 35,
+  "solve": 19
+ },
+ {
+  "id": "tcp-congestion",
+  "name": "TCP congestion and timers",
+  "subject": "Computer Networks",
+  "lines": [
+   "TCP flow and congestion control, sockets"
+  ],
+  "version": 1,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "New topic: buckets, the congestion window and the timers of TCP.",
+  "explain": 27,
+  "solve": 20
+ },
+ {
+  "id": "application-layer",
+  "name": "Application layer",
+  "subject": "Computer Networks",
+  "lines": [
+   "DNS and HTTP"
+  ],
+  "version": 3,
+  "added": "2026-12-28",
+  "updated": "2026-12-28",
+  "change": "Clearer wording and order.",
+  "explain": 31,
+  "solve": 8
  }
 ]

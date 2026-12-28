@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { countSteps, grade, mergeLogs, nextStep, resultsByQuestion, seenBefore, topicState, type Answered, type LogEntry } from '../domain/log';
 import { countsText, gapLine, gapText, paperGaps, topicGaps } from '../domain/gaps';
-import type { Step } from '../domain/topic';
+import { rightNumber, type Step } from '../domain/topic';
 
 let clock = 0;
 const base = (step: string, attempt = `a${clock}`) => ({ id: `e${clock}`, at: new Date(1e12 + 1000 * clock++).toISOString(), topic: 't', step, attempt });
@@ -112,4 +112,13 @@ it('lists questions from the papers until they are right, sure and unaided', () 
   const extra = paperGaps({}, topicState([{ ...base('77'), kind: 'status', status: 'gap', question: '77' }], 't'), new Map([['77', { ref: 'GATE IT 2006, Question 31', topic: 'Cache', url: 'https://gateoverflow.in/77' }]]));
   expect(extra).toMatchObject([{ step: '77', kind: 'missed', url: 'https://gateoverflow.in/77' }]);
   expect(paperGaps(questions, topicState([...log, answer('12', { answer: [2] }), answer('13', { answer: 219 })], 't'), new Map())).toEqual([]);
+});
+
+describe('a number answer', () => {
+  it('is right when it equals the answer, or lies in the official range', () => {
+    const ranged = { ans: 87.11, accept: [[86.5, 89.5]] as Array<[number, number]> };
+    expect([87.11, 86.5, 89.34, 89.5].map((n) => rightNumber(ranged, n))).toEqual([true, true, true, true]);
+    expect([86.4, 90, undefined].map((n) => rightNumber(ranged, n))).toEqual([false, false, false]);
+    expect([320, 321].map((n) => rightNumber({ ans: 320 }, n))).toEqual([true, false]);
+  });
 });
